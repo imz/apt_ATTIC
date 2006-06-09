@@ -24,8 +24,8 @@ class RPMHandler
 {
    protected:
 
-   unsigned int iOffset;
-   unsigned int iSize;
+   off_t iOffset;
+   off_t iSize;
    Header HeaderP;
    string ID;
 
@@ -36,17 +36,17 @@ class RPMHandler
    virtual string GetID() { return ID; }
 
    virtual bool Skip() = 0;
-   virtual bool Jump(unsigned int Offset) = 0;
+   virtual bool Jump(off_t Offset) = 0;
    virtual void Rewind() = 0;
-   inline unsigned Offset() const {return iOffset;}
+   inline off_t Offset() const {return iOffset;}
    virtual bool OrderedOffset() const {return true;}
-   inline unsigned Size() const {return iSize;}
+   inline off_t Size() const {return iSize;}
    inline Header GetHeader() const {return HeaderP;}
    virtual bool IsDatabase() const = 0;
 
    virtual string FileName() const {return "";}
    virtual string Directory() const {return "";}
-   virtual unsigned long FileSize() const {return 1;}
+   virtual off_t FileSize() const {return 1;}
    virtual string MD5Sum() const {return "";}
    virtual bool ProvideFileName() const {return false;}
 
@@ -64,13 +64,13 @@ class RPMFileHandler : public RPMHandler
    public:
 
    virtual bool Skip();
-   virtual bool Jump(unsigned int Offset);
+   virtual bool Jump(off_t Offset);
    virtual void Rewind();
    virtual inline bool IsDatabase() const {return false;}
 
    virtual string FileName() const;
    virtual string Directory() const;
-   virtual unsigned long FileSize() const;
+   virtual off_t FileSize() const;
    virtual string MD5Sum() const;
 
    RPMFileHandler(FileFd *File);
@@ -87,12 +87,12 @@ class RPMSingleFileHandler : public RPMFileHandler
    public:
 
    virtual bool Skip();
-   virtual bool Jump(unsigned int Offset);
+   virtual bool Jump(off_t Offset);
    virtual void Rewind();
 
    virtual string FileName() const {return sFilePath;}
    virtual string Directory() const {return "";}
-   virtual unsigned long FileSize() const;
+   virtual off_t FileSize() const;
    virtual string MD5Sum() const;
    virtual bool ProvideFileName() const {return true;}
 
@@ -117,7 +117,7 @@ class RPMDBHandler : public RPMHandler
 
    static string DataPath(bool DirectoryOnly=true);
    virtual bool Skip();
-   virtual bool Jump(unsigned Offset);
+   virtual bool Jump(off_t Offset);
    virtual void Rewind();
    virtual inline bool IsDatabase() const {return true;}
    virtual bool HasWriteLock() const {return WriteLock;}
@@ -145,12 +145,12 @@ class RPMDirHandler : public RPMHandler
    public:
 
    virtual bool Skip();
-   virtual bool Jump(unsigned int Offset);
+   virtual bool Jump(off_t Offset);
    virtual void Rewind();
    virtual inline bool IsDatabase() const {return false;}
 
    virtual string FileName() const {return (Dir == NULL)?"":sFileName;}
-   virtual unsigned long FileSize() const;
+   virtual off_t FileSize() const;
    virtual string MD5Sum() const;
 
    RPMDirHandler(string DirName);
