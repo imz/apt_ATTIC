@@ -21,7 +21,7 @@
 #endif
 
 #include <apt-pkg/indexfile.h>
-#include <apt-pkg/rpmhandler.h>
+#include "rpmhandler.h"
 
 class RPMHandler;
 class RPMDBHandler;

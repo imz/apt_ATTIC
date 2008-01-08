@@ -14,8 +14,8 @@
 #pragma interface "apt-pkg/rpmsystem.h"
 #endif
 
+#include "rpmindexfile.h"
 #include <apt-pkg/pkgsystem.h>
-#include <apt-pkg/rpmindexfile.h>
 #include <apt-pkg/algorithms.h>
 
 #include <map>
