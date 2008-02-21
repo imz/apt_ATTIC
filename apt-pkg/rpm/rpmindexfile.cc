@@ -683,7 +683,7 @@ class rpmSLTypeRpm : public rpmSLTypeGen
       pkgRepository *Rep = GetRepository(URI,Dist,Vendor);
       List.push_back(new rpmPkgListIndex(URI,Dist,Section,Rep));
       return true;
-   };
+   }
 
    rpmSLTypeRpm()
    {
@@ -703,7 +703,7 @@ class rpmSLTypeSrpm : public rpmSLTypeGen
       pkgRepository *Rep = GetRepository(URI,Dist,Vendor);
       List.push_back(new rpmSrcListIndex(URI,Dist,Section,Rep));
       return true;
-   };
+   }
 
    rpmSLTypeSrpm()
    {
@@ -723,7 +723,7 @@ class rpmSLTypeRpmDir : public rpmSLTypeGen
       pkgRepository *Rep = GetRepository(URI,Dist,Vendor);
       List.push_back(new rpmPkgDirIndex(URI,Dist,Section,Rep));
       return true;
-   };
+   }
 
    rpmSLTypeRpmDir()
    {
@@ -743,7 +743,7 @@ class rpmSLTypeSrpmDir : public rpmSLTypeGen
       pkgRepository *Rep = GetRepository(URI,Dist,Vendor);
       List.push_back(new rpmSrcDirIndex(URI,Dist,Section,Rep));
       return true;
-   };
+   }
 
    rpmSLTypeSrpmDir()
    {
@@ -762,7 +762,7 @@ class rpmIFTypeSrc : public pkgIndexFile::Type
 {
    public:
 
-   rpmIFTypeSrc() {Label = "RPM Source Index";};
+   rpmIFTypeSrc() {Label = "RPM Source Index";}
 };
 class rpmIFTypePkg : public pkgIndexFile::Type
 {
@@ -771,8 +771,8 @@ class rpmIFTypePkg : public pkgIndexFile::Type
    virtual pkgRecords::Parser *CreatePkgParser(pkgCache::PkgFileIterator File) const override
    {
       return new rpmRecordParser(File.FileName(),*File.Cache());
-   };
-   rpmIFTypePkg() {Label = "RPM Package Index";};
+   }
+   rpmIFTypePkg() {Label = "RPM Package Index";}
 };
 class rpmIFTypeDatabase : public pkgIndexFile::Type
 {
@@ -781,8 +781,8 @@ class rpmIFTypeDatabase : public pkgIndexFile::Type
    virtual pkgRecords::Parser *CreatePkgParser(pkgCache::PkgFileIterator File) const override
    {
       return new rpmRecordParser(File.FileName(),*File.Cache());
-   };
-   rpmIFTypeDatabase() {Label = "RPM Database";};
+   }
+   rpmIFTypeDatabase() {Label = "RPM Database";}
 };
 static rpmIFTypeSrc _apt_Src;
 static rpmIFTypePkg _apt_Pkg;
