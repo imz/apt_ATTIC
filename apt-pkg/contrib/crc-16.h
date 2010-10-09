@@ -13,8 +13,11 @@
 #pragma interface "apt-pkg/crc-16.h"
 #endif
 
+#include <string>
+
 #define INIT_FCS  0xffff
 unsigned short AddCRC16(unsigned short fcs, void const *buf,
 			unsigned long len);
 
+unsigned short AddCRC16(unsigned short fcs, const std::string & str);
 #endif
