@@ -130,7 +130,7 @@ pkgPackageManager *rpmSystem::CreatePM(pkgDepCache *Cache) const
    else
       return new pkgRPMExtPM(Cache);
 }
-									/*}}}*/
+
 // System::Initialize - Setup the configuration space..			/*{{{*/
 // ---------------------------------------------------------------------
 /* These are the rpm specific configuration variables.. */
@@ -189,6 +189,9 @@ bool rpmSystem::Initialize(Configuration &Cnf)
       if (Cnf.FindB("RPM::NoDeps",false))
 	 Cnf.Set("RPM::Options::", "--nodeps");
    }
+
+	// In apt-get it's called 'Dir::State::apt_mark_storage', but format used here is incompatible, due to that name is different
+	Cnf.CndSet("Dir::State::apt_mark_storage", "apt_mark_storage");
 
 #if RPM_VERSION >= 0x040201
    const char *RPMOptions[] =
