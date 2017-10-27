@@ -422,6 +422,27 @@ DPkg::Pre-Install-Pkgs {"/usr/sbin/dpkg-preconfigure --apt";};
      This is a boolean option with default value <literal/true/. If it's set to <literal/true/, when apt reinstalls package, it also marks package as manually installed.
      </Para></ListItem>
      </VarListEntry>
+
+     <VarListEntry><Term>APT::Get::Obsoletes::AptMarkInheritanceAuto</Term>
+     <ListItem><Para>
+     A string option which allows to define rules of setting value of flag <literal/auto/ when package is obsoleting and replacing another package. Possible values are:
+     </para><para>
+     <literal/obsoleted/ - if obsoleted package is marked auto, replacing package is marked auto too, otherwise marked manual;
+     </para><para>
+     <literal/replacing/ - if replacing package is marked auto, it keeps it's mark, otherwise marked manual;
+     </para><para>
+     <literal/at_least_one/ - if obsoleted package or replacing package is marked auto, replacing package is marked auto, otherwise marked manual;
+     </para><para>
+     <literal/all/ - if obsoleted package and replacing package are both marked auto, replacing package is marked auto, otherwise marked manual;
+     </para><para>
+     <literal/never/ - replacing package is always marked manual;
+     </para><para>
+     <literal/always/ - replacing package is always marked auto;
+     </para><para>
+     </para><para>
+     if some other value is used or if value is missing, it acts as if <literal/all/ was set.
+     </Para></ListItem>
+     </VarListEntry>
    </VariableList>
    </para>
  </RefSect1>
