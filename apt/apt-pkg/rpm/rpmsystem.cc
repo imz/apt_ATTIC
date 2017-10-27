@@ -193,6 +193,9 @@ bool rpmSystem::Initialize(Configuration &Cnf)
 	// In apt-get it's called 'Dir::State::apt_mark_storage', but format used here is incompatible, due to that name is different
 	Cnf.CndSet("Dir::State::apt_mark_storage", "apt_mark_storage");
 
+	// If set to true, apt-get reinstall will remove 'auto' mark from package
+	Cnf.CndSet("APT::Get::ReInstall::MarkManual", true);
+
 #if RPM_VERSION >= 0x040201
    const char *RPMOptions[] =
    {
