@@ -2019,6 +2019,41 @@ bool DoBuildDep(CommandLine &CmdL)
    return true;
 }
 									/*}}}*/
+bool DoAutoremove(CommandLine &CmdL)
+{
+	if (CheckHelp(CmdL))
+	{
+		return true;
+	}
+
+	CacheFile &Cache = *GCache;
+	if (not GCache->CanCommit())
+	{
+		_error->Error(_("You have no permissions for that"));
+		return false;
+	}
+
+	if (not Cache.CheckDeps())
+	{
+		return false;
+	}
+
+	AutoRestore StateGuard(Cache);
+
+	c0out << _("Calculating Autoremove... ") << std::flush;
+	if (not pkgAutoremove(*Cache))
+	{
+		c0out << _("Failed") << std::endl;
+		ShowBroken(std::cerr, Cache, false);
+		return false;
+	}
+
+	c0out << _("Done") << std::endl;
+
+	ConfirmChanges(Cache, StateGuard);
+
+	return true;
+}
 // * - Scripting stuff.							/*{{{*/
 // ---------------------------------------------------------------------
 /* */
@@ -3457,7 +3492,7 @@ char *ReadLineCompCommands(const char *Text, int State)
 	 "keep", "dist-upgrade", "dselect-upgrade", "build-dep", "clean",
 	 "autoclean", "check", "help", "commit", "exit", "quit", "status",
 	 "showpkg", "unmet", "search", "depends", "whatdepends", "rdepends",
-	 "show", "script", "list", "ls", 0};
+	 "show", "script", "list", "ls", "autoremove", 0};
    static int Last;
    static int Len;
    if (State == 0) {
@@ -3819,6 +3854,7 @@ int aptpipe_main(int ac, const char *av[])
 		{"install", &DoInstall},
 		{"remove", &DoInstall},
 		{"keep", &DoInstall},
+		{"autoremove", &DoAutoremove},
 		{"dist-upgrade", &DoDistUpgrade},
 		{"dselect-upgrade", &DoDSelectUpgrade},
 		{"build-dep", &DoBuildDep},
@@ -3882,6 +3918,7 @@ int main(int argc,const char *argv[])
                                    {"install",&DoInstall},
                                    {"remove",&DoInstall},
                                    {"keep",&DoInstall},
+                                   {"autoremove",&DoAutoremove},
                                    {"dist-upgrade",&DoDistUpgrade},
                                    {"dselect-upgrade",&DoDSelectUpgrade},
 				   {"build-dep",&DoBuildDep},
