@@ -443,6 +443,12 @@ DPkg::Pre-Install-Pkgs {"/usr/sbin/dpkg-preconfigure --apt";};
      if some other value is used or if value is missing, it acts as if <literal/all/ was set.
      </Para></ListItem>
      </VarListEntry>
+
+     <VarListEntry><Term>Debug::pkgAutoremove::resolveVirtuals</Term>
+     <ListItem><Para>
+     This is a boolean option with default value <literal/false/. If it's set to <literal/true/, when autoremove is checking package dependencies, it'll output information about process of resolving virtual dependencies.
+     </Para></ListItem>
+     </VarListEntry>
    </VariableList>
    </para>
  </RefSect1>
