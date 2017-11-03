@@ -55,51 +55,11 @@ static bool DoAuto(CommandLine &CmdL)
       return false;
    }
 
-   if (CmdL.FileList[1] == nullptr)
-   {
-      return _error->Error(_("No packages found"));
-   }
-
-   bool MarkAuto = (strcasecmp(CmdL.FileList[0], "auto") == 0);
    int AutoMarkChanged = 0;
 
-   for (const char **I = CmdL.FileList + 1; *I != 0; ++I)
+   if (!pkgDoAuto(c1out, CmdL, AutoMarkChanged, *DepCache))
    {
-      auto pkgiter = Cache->FindPkg(*I);
-      if (!pkgiter.end())
-      {
-         if (pkgiter->CurrentVer == 0)
-         {
-            ioprintf(c1out, _("%s can not be marked as it is not installed.\n"), pkgiter.Name());
-            continue;
-         }
-
-         else if ((((*DepCache)[pkgiter].Flags & pkgCache::Flag::Auto) == pkgCache::Flag::Auto) == MarkAuto)
-         {
-            if (!MarkAuto)
-            {
-               ioprintf(c1out,_("%s was already set to manually installed.\n"), pkgiter.Name());
-            }
-            else
-            {
-               ioprintf(c1out,_("%s was already set to automatically installed.\n"), pkgiter.Name());
-            }
-
-            continue;
-         }
-
-         if (!MarkAuto)
-         {
-            ioprintf(c1out,_("%s set to manually installed.\n"), pkgiter.Name());
-         }
-         else
-         {
-            ioprintf(c1out,_("%s set to automatically installed.\n"), pkgiter.Name());
-         }
-
-         DepCache->MarkAuto(pkgiter, MarkAuto);
-         ++AutoMarkChanged;
-      }
+      return false;
    }
 
    if ((AutoMarkChanged > 0) && (!_config->FindB("APT::Mark::Simulate", false)))
@@ -125,73 +85,9 @@ static bool ShowAuto(CommandLine &CmdL)
       return false;
    }
 
-   std::vector<string> packages;
-
-   bool const ShowAuto = (strcasecmp(CmdL.FileList[0], "showauto") == 0);
-   bool const ShowState = (strcasecmp(CmdL.FileList[0], "showstate") == 0);
-
-   if (CmdL.FileList[1] == nullptr)
+   if (!pkgDoShowAuto(std::cout, CmdL, *DepCache))
    {
-      packages.reserve(DepCache->Head().PackageCount / 3);
-      for (pkgCache::PkgIterator P = DepCache->PkgBegin(); !P.end(); ++P)
-      {
-         if (P->CurrentVer != 0)
-         {
-            bool current_state_is_auto = (((*DepCache)[P].Flags & pkgCache::Flag::Auto) == pkgCache::Flag::Auto);
-
-            if (ShowState)
-            {
-               std::stringstream str;
-               str << P.Name() << " " << (current_state_is_auto ? "auto" : "manual");
-               packages.push_back(str.str());
-            }
-            else if (current_state_is_auto == ShowAuto)
-            {
-               packages.push_back(P.Name());
-            }
-         }
-      }
-   }
-   else
-   {
-      {
-         size_t filelist_size = 0;
-         for (const char **I = CmdL.FileList + 1; *I != 0; ++I)
-         {
-            ++filelist_size;
-         }
-
-         packages.reserve(filelist_size);
-      }
-
-      for (const char **I = CmdL.FileList + 1; *I != 0; ++I)
-      {
-         auto pkgiter = Cache->FindPkg(*I);
-         if (!pkgiter.end())
-         {
-            if (pkgiter->CurrentVer != 0)
-            {
-               bool current_state_is_auto = (((*DepCache)[pkgiter].Flags & pkgCache::Flag::Auto) == pkgCache::Flag::Auto);
-               if (ShowState)
-               {
-                  std::stringstream str;
-                  str << pkgiter.Name() << " " << (current_state_is_auto ? "auto" : "manual");
-                  packages.push_back(str.str());
-               }
-               else if (current_state_is_auto == ShowAuto)
-               {
-                  packages.push_back(pkgiter.Name());
-               }
-            }
-         }
-      }
-   }
-
-   std::sort(packages.begin(), packages.end());
-
-   for (std::vector<std::string>::const_iterator I = packages.begin(); I != packages.end(); ++I)
-   {
-      std::cout << *I << std::endl;
+      return false;
    }
 
    return true;
