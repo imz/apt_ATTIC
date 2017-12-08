@@ -190,9 +190,6 @@ bool rpmSystem::Initialize(Configuration &Cnf)
 	 Cnf.Set("RPM::Options::", "--nodeps");
    }
 
-	// In apt-get it's called 'Dir::State::apt_mark_storage', but format used here is incompatible, due to that name is different
-	Cnf.CndSet("Dir::State::apt_mark_storage", "apt_mark_storage");
-
 	// If set to true, apt-get reinstall will remove 'auto' mark from package
 	Cnf.CndSet("APT::Get::ReInstall::MarkManual", true);
 
