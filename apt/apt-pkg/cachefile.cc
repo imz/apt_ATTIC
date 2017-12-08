@@ -1068,7 +1068,7 @@ bool pkgDoAuto(std::ostream &c1out, const CommandLine &CmdL, int &auto_mark_chan
 		auto pkgiter = Dep.FindPkg(*I);
 		if (!pkgiter.end())
 		{
-			if (pkgiter->CurrentVer == 0)
+			if ((pkgiter->CurrentState == pkgCache::State::NotInstalled) && (!Dep[pkgiter].NewInstall()))
 			{
 				ioprintf(c1out, _("%s can not be marked as it is not installed.\n"), pkgiter.Name());
 				continue;
@@ -1119,7 +1119,7 @@ bool pkgDoShowAuto(std::ostream &cout, const CommandLine &CmdL, pkgDepCache &Dep
 		packages.reserve(Dep.Head().PackageCount / 3);
 		for (pkgCache::PkgIterator P = Dep.PkgBegin(); !P.end(); ++P)
 		{
-			if (P->CurrentVer != 0)
+			if ((P->CurrentState == pkgCache::State::Installed) || (Dep[P].Install()))
 			{
 				bool current_state_is_auto = ((Dep[P].Flags & pkgCache::Flag::Auto) == pkgCache::Flag::Auto);
 
@@ -1153,7 +1153,7 @@ bool pkgDoShowAuto(std::ostream &cout, const CommandLine &CmdL, pkgDepCache &Dep
 			auto pkgiter = Dep.FindPkg(*I);
 			if (!pkgiter.end())
 			{
-				if (pkgiter->CurrentVer != 0)
+				if ((pkgiter->CurrentState == pkgCache::State::Installed) || (Dep[pkgiter].Install()))
 				{
 					bool current_state_is_auto = ((Dep[pkgiter].Flags & pkgCache::Flag::Auto) == pkgCache::Flag::Auto);
 					if (ShowState)
