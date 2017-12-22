@@ -51,10 +51,46 @@
 #endif
 #endif
 
-static uint32_t collect_autoinstalled_flag(pkgDepCache &Cache, pkgCache::PkgIterator Pkg)
+namespace {
+
+class scope_exit
+{
+public:
+   explicit scope_exit(const std::function<void()> &l_function)
+      : m_function(l_function)
+   {
+   }
+
+   explicit scope_exit(const std::function<void()> &&l_function)
+      : m_function(std::move(l_function))
+   {
+   }
+
+   ~scope_exit()
+   {
+      try
+      {
+         if (m_function)
+         {
+            m_function();
+         }
+      }
+      catch (...)
+      {
+         // ignore
+      }
+   }
+
+private:
+   std::function<void()> m_function;
+};
+
+uint32_t collect_autoinstalled_flag(pkgDepCache &Cache, pkgCache::PkgIterator Pkg)
 {
    return Cache.getMarkAuto(Pkg) ? 1 : 0;
 }
+
+} // unnamed namespace
 
 // RPMPM::pkgRPMPM - Constructor					/*{{{*/
 // ---------------------------------------------------------------------
@@ -717,31 +753,59 @@ bool pkgRPMLibPM::AddToTransaction(Item::RPMOps op, const std::vector<apt_item> 
 	 case Item::RPMUpgrade:
 	    upgrade = 1;
 	 case Item::RPMInstall:
+		  {
 	    fd = Fopen(I->file.c_str(), "r.ufdio");
 	    if (fd == NULL)
+	    {
 	       _error->Error(_("Failed opening %s"), I->file.c_str());
+	       return false;
+	    }
+
+		scope_exit close_fd(std::bind(&Fclose, fd));
+
 #if RPM_VERSION >= 0x040100
             rc = rpmReadPackageFile(TS, fd, I->file.c_str(), &hdr);
 	    if (rc != RPMRC_OK && rc != RPMRC_NOTTRUSTED && rc != RPMRC_NOKEY)
+		{
 	       _error->Error(_("Failed reading file %s"), I->file.c_str());
+		   return false;
+		}
+
+		scope_exit free_hd(std::bind(&headerFree, hdr));
+
 		rc = headerPutUint32(hdr, RPMTAG_AUTOINSTALLED, &(I->autoinstalled), 1);
 		if (rc != 1)
+		{
 			_error->Error(_("Failed to add package flags for file %s"), I->file.c_str());
+			return false;
+		}
 	    rc = rpmtsAddInstallElement(TS, hdr, I->file.c_str(), upgrade, 0);
 #else
 	    rc = rpmReadPackageHeader(fd, &hdr, 0, NULL, NULL);
 	    if (rc)
+		{
 	       _error->Error(_("Failed reading file %s"), I->file.c_str());
+		   return false;
+		}
+
+		scope_exit free_hd(std::bind(&headerFree, hdr));
+
 	    rc = headerPutUint32(hdr, RPMTAG_AUTOINSTALLED, &(I->autoinstalled), 1);
 	    if (rc != 1)
+		{
 	        _error->Error(_("Failed to add package flags for file %s"), I->file.c_str());
+			return false;
+		}
+
 	    rc = rpmtransAddPackage(TS, hdr, NULL, I->file.c_str(), upgrade, 0);
 #endif
 	    if (rc)
+		{
 	       _error->Error(_("Failed adding %s to transaction %s"),
 			     I->file.c_str(), "(install)");
-	    headerFree(hdr);
-	    Fclose(fd);
+		   return false;
+		}
+		  }
 	    break;
 
 	 case Item::RPMErase:
@@ -762,8 +826,11 @@ bool pkgRPMLibPM::AddToTransaction(Item::RPMOps op, const std::vector<apt_item> 
 		  rc = rpmtransRemovePackage(TS, recOffset);
 #endif
 		  if (rc)
+		  {
 		     _error->Error(_("Failed adding %s to transaction %s"),
 				   I->file.c_str(), "(erase)");
+			 return false;
+		  }
 	       }
 	    }
 	    MI = rpmdbFreeIterator(MI);
@@ -872,11 +939,26 @@ bool pkgRPMLibPM::Process(const std::vector<apt_item> &install,
     }
 
    if (uninstall.empty() == false)
-       AddToTransaction(Item::RPMErase, uninstall);
+   {
+       if (not AddToTransaction(Item::RPMErase, uninstall))
+       {
+          goto exit;
+       }
+   }
    if (install.empty() == false)
-       AddToTransaction(Item::RPMInstall, install);
+   {
+       if (not AddToTransaction(Item::RPMInstall, install))
+       {
+          goto exit;
+       }
+   }
    if (upgrade.empty() == false)
-       AddToTransaction(Item::RPMUpgrade, upgrade);
+   {
+       if (not AddToTransaction(Item::RPMUpgrade, upgrade))
+       {
+          goto exit;
+       }
+   }
 
    // Setup the gauge used by rpmShowProgress.
    //packagesTotal = install.size()+upgrade.size();
@@ -1047,42 +1129,6 @@ bool pkgRPMLibPM::ParseRpmOpts(const char *Cnf, int *tsFlags, int *probFilter)
    }
    return true;
 } 
-
-namespace {
-
-class scope_exit
-{
-public:
-   explicit scope_exit(const std::function<void()> &l_function)
-      : m_function(l_function)
-   {
-   }
-   
-   explicit scope_exit(const std::function<void()> &&l_function)
-      : m_function(std::move(l_function))
-   {
-   }
-   
-   ~scope_exit()
-   {
-      try
-      {
-         if (m_function)
-         {
-            m_function();
-         }
-      }
-      catch (...)
-      {
-         // ignore
-      }
-   }
-   
-private:
-   std::function<void()> m_function;
-};
-
-} // unnamed namespace
 
 bool pkgRPMLibPM::UpdateMarks()
 {
