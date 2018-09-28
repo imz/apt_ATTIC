@@ -81,46 +81,6 @@ ostream c2out(0);
 ofstream devnull("/dev/null");
 unsigned int ScreenWidth = 80;
 
-// class CacheFile - Cover class for some dependency cache functions	/*{{{*/
-// ---------------------------------------------------------------------
-/* */
-class CacheFile : public pkgCacheFile
-{
-   static pkgCache *SortCache;
-   static int NameComp(const void *a,const void *b);
-   bool IsRoot;
-   
-   public:
-   pkgCache::Package **List;
-   
-   void Sort();
-   bool CheckDeps(bool AllowBroken = false);
-   bool BuildCaches()
-   {
-      OpTextProgress Prog(*_config);
-      if (pkgCacheFile::BuildCaches(Prog,IsRoot) == false)
-	 return false;
-      return true;
-   }
-   bool Open() 
-   {
-      OpTextProgress Prog(*_config);
-      if (pkgCacheFile::Open(Prog,IsRoot) == false)
-	 return false;
-      Sort();
-      return true;
-   };
-   bool CanCommit()
-   {
-      return IsRoot;
-   }
-   CacheFile() : List(0)
-   {
-      IsRoot = (getuid() == 0);
-   };
-};
-									/*}}}*/
-
 static CacheFile *GCache = NULL;
 
 class AutoRestore
@@ -150,8 +110,8 @@ class AutoReOpenCache
 	 delete *Cache;
 	 if (_error->PendingError())
 		 _error->PushState();
-	 *Cache = new CacheFile;
-	 (*Cache)->Open();
+	 *Cache = new CacheFile(c1out);
+	 (*Cache)->Open((*Cache)->CanCommit());
 	 _error->PopState();
 	 if ((*Cache)->CheckDeps(true) == false) {
 	    c1out << _("There are broken packages. ")
@@ -284,148 +244,6 @@ bool ShowList(ostream &out,string Title,string List,string VersionsList)
    }   
 
    return false;
-}
-									/*}}}*/
-// ShowBroken - Debugging aide						/*{{{*/
-// ---------------------------------------------------------------------
-/* This prints out the names of all the packages that are broken along
-   with the name of each each broken dependency and a quite version 
-   description.
-   
-   The output looks like:
- The following packages have unmet dependencies:
-     exim: Depends: libc6 (>= 2.1.94) but 2.1.3-10 is to be installed
-           Depends: libldap2 (>= 2.0.2-2) but it is not going to be installed
-           Depends: libsasl7 but it is not going to be installed   
- */
-void ShowBroken(ostream &out,CacheFile &Cache,bool Now,pkgDepCache::State *State=NULL)
-{
-   out << _("The following packages have unmet dependencies:") << endl;
-   for (unsigned J = 0; J < Cache->Head().PackageCount; J++)
-   {
-      pkgCache::PkgIterator I(Cache,Cache.List[J]);
-      
-      if (Now == true)
-      {
-	 if (Cache[I].NowBroken() == false)
-	    continue;
-      }
-      else
-      {
-	 if (Cache[I].InstBroken() == false)
-	    continue;
-      }
-      
-      // Print out each package and the failed dependencies
-      out <<"  " <<  I.Name() << ":";
-      unsigned Indent = strlen(I.Name()) + 3;
-      bool First = true;
-      pkgCache::VerIterator Ver;
-      
-      if (Now == true)
-	 Ver = I.CurrentVer();
-      else
-	 Ver = Cache[I].InstVerIter(Cache);
-      
-      if (Ver.end() == true)
-      {
-	 out << endl;
-	 continue;
-      }
-      
-      for (pkgCache::DepIterator D = Ver.DependsList(); D.end() == false;)
-      {
-	 // Compute a single dependency element (glob or)
-	 pkgCache::DepIterator Start;
-	 pkgCache::DepIterator End;
-	 D.GlobOr(Start,End);
-
-         // CNC:2003-02-22 - IsImportantDep() currently calls IsCritical(), so
-         //		     these two are currently doing the same thing. Check
-         //		     comments in IsImportantDep() definition.
-#if 0
-	 if (Cache->IsImportantDep(End) == false)
-	    continue;
-#else
-	 if (End.IsCritical() == false)
-	    continue;
-#endif
-	 
-	 if (Now == true)
-	 {
-	    if ((Cache[End] & pkgDepCache::DepGNow) == pkgDepCache::DepGNow)
-	       continue;
-	 }
-	 else
-	 {
-	    if ((Cache[End] & pkgDepCache::DepGInstall) == pkgDepCache::DepGInstall)
-	       continue;
-	 }
-	 
-	 bool FirstOr = true;
-	 while (1)
-	 {
-	    if (First == false)
-	       for (unsigned J = 0; J != Indent; J++)
-		  out << ' ';
-	    First = false;
-
-	    if (FirstOr == false)
-	    {
-	       for (unsigned J = 0; J != strlen(End.DepType()) + 3; J++)
-		  out << ' ';
-	    }
-	    else
-	       out << ' ' << End.DepType() << ": ";
-	    FirstOr = false;
-	    
-	    out << Start.TargetPkg().Name();
-	 
-	    // Show a quick summary of the version requirements
-	    if (Start.TargetVer() != 0)
-	       out << " (" << Start.CompType() << " " << Start.TargetVer() << ")";
-	    
-	    /* Show a summary of the target package if possible. In the case
-	       of virtual packages we show nothing */	 
-	    pkgCache::PkgIterator Targ = Start.TargetPkg();
-	    if (Targ->ProvidesList == 0)
-	    {
-	       out << ' ';
-	       pkgCache::VerIterator Ver = Cache[Targ].InstVerIter(Cache);
-	       if (Now == true)
-		  Ver = Targ.CurrentVer();
-	       	    
-	       if (Ver.end() == false)
-	       {
-		  if (Now == true)
-		     ioprintf(out,_("but %s is installed"),Ver.VerStr());
-		  else
-		     ioprintf(out,_("but %s is to be installed"),Ver.VerStr());
-	       }	       
-	       else
-	       {
-		  if (Cache[Targ].CandidateVerIter(Cache).end() == true)
-		  {
-		     if (Targ->ProvidesList == 0)
-			out << _("but it is not installable");
-		     else
-			out << _("but it is a virtual package");
-		  }		  
-		  else
-		     out << (Now?_("but it is not installed"):_("but it is not going to be installed"));
-	       }	       
-	    }
-	    
-	    if (Start != End)
-	       out << _(" or");
-	    out << endl;
-	    
-	    if (Start == End)
-	       break;
-	    Start++;
-	 }	 
-      }	    
-   }   
 }
 									/*}}}*/
 // ShowNew - Show packages to newly install				/*{{{*/
@@ -865,86 +683,6 @@ bool ConfirmChanges(CacheFile &Cache, AutoRestore &StateGuard)
    StateGuard.UnGuard();
    return true;
 }
-
-// CacheFile::NameComp - QSort compare by name				/*{{{*/
-// ---------------------------------------------------------------------
-/* */
-pkgCache *CacheFile::SortCache = 0;
-int CacheFile::NameComp(const void *a,const void *b)
-{
-   if (*(pkgCache::Package **)a == 0 || *(pkgCache::Package **)b == 0)
-      return *(pkgCache::Package **)a - *(pkgCache::Package **)b;
-   
-   const pkgCache::Package &A = **(pkgCache::Package **)a;
-   const pkgCache::Package &B = **(pkgCache::Package **)b;
-
-   return strcmp(SortCache->StrP + A.Name,SortCache->StrP + B.Name);
-}
-									/*}}}*/
-// CacheFile::Sort - Sort by name					/*{{{*/
-// ---------------------------------------------------------------------
-/* */
-void CacheFile::Sort()
-{
-   delete [] List;
-   List = new pkgCache::Package *[Cache->Head().PackageCount];
-   memset(List,0,sizeof(*List)*Cache->Head().PackageCount);
-   pkgCache::PkgIterator I = Cache->PkgBegin();
-   for (;I.end() != true; I++)
-      List[I->ID] = I;
-
-   SortCache = *this;
-   qsort(List,Cache->Head().PackageCount,sizeof(*List),NameComp);
-}
-									/*}}}*/
-// CacheFile::CheckDeps - Open the cache file				/*{{{*/
-// ---------------------------------------------------------------------
-/* This routine generates the caches and then opens the dependency cache
-   and verifies that the system is OK. */
-bool CacheFile::CheckDeps(bool AllowBroken)
-{
-   if (_error->PendingError() == true)
-      return false;
-
-   // Check that the system is OK
-   //if (DCache->DelCount() != 0 || DCache->InstCount() != 0)
-   //   return _error->Error("Internal Error, non-zero counts");
-   
-   // Apply corrections for half-installed packages
-   if (pkgApplyStatus(*DCache) == false)
-      return false;
-   
-   // Nothing is broken
-   if (DCache->BrokenCount() == 0 || AllowBroken == true)
-      return true;
-
-   // Attempt to fix broken things
-   if (_config->FindB("APT::Get::Fix-Broken",false) == true)
-   {
-      c1out << _("Correcting dependencies...") << flush;
-      if (pkgFixBroken(*DCache) == false || DCache->BrokenCount() != 0)
-      {
-	 c1out << _(" failed.") << endl;
-	 ShowBroken(c1out,*this,true);
-
-	 return _error->Error(_("Unable to correct dependencies"));
-      }
-      if (pkgMinimizeUpgrade(*DCache) == false)
-	 return _error->Error(_("Unable to minimize the upgrade set"));
-      
-      c1out << _(" Done") << endl;
-   }
-   else
-   {
-      c1out << _("You might want to run `install --fix-broken' to correct these.") << endl;
-      ShowBroken(c1out,*this,true);
-
-      return _error->Error(_("Unmet dependencies. Try using --fix-broken."));
-   }
-      
-   return true;
-}
-									/*}}}*/
 
 // CNC:2002-07-06
 bool DoClean(CommandLine &CmdL);
@@ -2398,7 +2136,7 @@ bool DoAutoClean(CommandLine &CmdL)
    
    CacheFile &Cache = *GCache;
 #if 0
-   if (Cache.Open() == false)
+   if (Cache.Open(Cache.CanCommit()) == false)
       return false;
 #endif
    
@@ -4469,8 +4207,8 @@ int aptpipe_init(void)
 	_config->Set("Acquire::CDROM::Copy-All", "false");
 
 	// Prepare the cache
-	GCache = new CacheFile();
-	GCache->Open();
+	GCache = new CacheFile(c1out);
+	GCache->Open(GCache->CanCommit());
 
 	if (_error->empty() == false) {
 		bool Errors = _error->PendingError();
@@ -4624,8 +4362,8 @@ int main(int argc,const char *argv[])
    SigWinch(0);
 
    // Prepare the cache
-   GCache = new CacheFile();
-   GCache->Open();
+   GCache = new CacheFile(c1out);
+   GCache->Open(GCache->CanCommit());
 
    // CNC:2004-02-18
    if (_error->empty() == false)
