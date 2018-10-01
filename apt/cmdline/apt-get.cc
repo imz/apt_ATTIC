@@ -80,31 +80,32 @@ unsigned int ScreenWidth = 80;
 #ifdef WITH_LUA
 class AptGetLuaCache : public LuaCacheControl
 {
-   public:
+public:
+	std::unique_ptr<CacheFile> Cache;
 
-   CacheFile *Cache;
+	virtual pkgDepCache* Open(bool Write)
+	{
+		if (!Cache)
+		{
+			Cache.reset(new CacheFile(c1out));
+			if (!Cache->Open(Write))
+			{
+				return NULL;
+			}
 
-   virtual pkgDepCache *Open(bool Write)
-   {
-      if (Cache == NULL) {
-	 Cache = new CacheFile(c1out);
-	 if (Cache->Open(Write) == false)
-	    return NULL;
-	 if (Cache->CheckDeps() == false)
-	    return NULL;
-      }
-      return *Cache;
-   }
+			if (!Cache->CheckDeps())
+			{
+				return NULL;
+			}
+		}
 
-   virtual void Close()
-   {
-      if (Cache) {
-	 delete Cache;
-	 Cache = NULL;
-      }
-   };
+		return *Cache;
+	}
 
-   AptGetLuaCache() : Cache(0) {};
+	virtual void Close()
+	{
+		Cache.reset();
+	}
 };
 #endif
 

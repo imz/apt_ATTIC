@@ -75,7 +75,7 @@ public:
 
 	bool CanCommit() const;
 
-	pkgCache::Package **List;
+	std::unique_ptr<pkgCache::Package*[]> List;
 
 private:
 	std::ostream &m_c1out;
