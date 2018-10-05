@@ -829,7 +829,9 @@ bool TryToInstall(pkgCache::PkgIterator Pkg,pkgDepCache &Cache,
 	    ioprintf(c1out,_("Reinstallation of %s %s is not possible, it cannot be downloaded.\n"),
 		     Pkg.Name(), Pkg.CurrentVer().VerStr());
 	 else
+	 {
 	    Cache.SetReInstall(Pkg,true);
+	 }
       }
       else
       {
