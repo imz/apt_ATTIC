@@ -735,7 +735,10 @@ bool pkgDepCache::writeStateFile(OpProgress * const /*prog*/) const
       {
          StateCache const &stateCache = PkgState[iter->ID];
 
-         if ((stateCache.Flags & Flag::Auto) == Flag::Auto)
+         /* if package is auto, it's an existing installed package or new installed package, write it */
+         if (((stateCache.Flags & Flag::Auto) == Flag::Auto)
+            && (((stateCache.Mode == pkgDepCache::ModeKeep) && (iter->CurrentState == pkgCache::State::Installed))
+               || (stateCache.Mode == pkgDepCache::ModeInstall)))
          {
             linestr = iter.Name();
             linestr += '\n';
