@@ -98,8 +98,8 @@ public:
    /* This routine generates the caches and then opens the dependency cache
       and verifies that the system is OK. */
    bool CheckDeps(bool AllowBroken = false);
-   bool BuildCaches();
-   bool Open();
+   bool BuildCaches(bool WithLock);
+   bool Open(bool WithLock);
 
    bool CanCommit() const;
 
@@ -144,7 +144,7 @@ class AutoReOpenCache
 	 if (_error->PendingError())
 		 _error->PushState();
 	 *Cache = new CacheFile(c1out);
-	 (*Cache)->Open();
+	 (*Cache)->Open((*Cache)->CanCommit());
 	 _error->PopState();
 	 if ((*Cache)->CheckDeps(true) == false) {
 	    c1out << _("There are broken packages. ")
@@ -964,20 +964,21 @@ bool CacheFile::CheckDeps(bool AllowBroken)
 }
 									/*}}}*/
 
-bool CacheFile::BuildCaches()
+bool CacheFile::BuildCaches(bool WithLock)
 {
    OpTextProgress Prog(*_config);
-   if (pkgCacheFile::BuildCaches(Prog,m_is_root) == false)
-      return false;
+   if (pkgCacheFile::BuildCaches(Prog,WithLock) == false)
+  return false;
    return true;
 }
 
-bool CacheFile::Open()
+bool CacheFile::Open(bool WithLock)
 {
    OpTextProgress Prog(*_config);
-   if (pkgCacheFile::Open(Prog,m_is_root) == false)
-      return false;
+   if (pkgCacheFile::Open(Prog,WithLock) == false)
+  return false;
    Sort();
+
    return true;
 }
 
@@ -2438,7 +2439,7 @@ bool DoAutoClean(CommandLine &CmdL)
    
    CacheFile &Cache = *GCache;
 #if 0
-   if (Cache.Open() == false)
+   if (Cache.Open(Cache.CanCommit()) == false)
       return false;
 #endif
    
@@ -4510,7 +4511,7 @@ int aptpipe_init(void)
 
 	// Prepare the cache
 	GCache = new CacheFile(c1out);
-	GCache->Open();
+	GCache->Open(GCache->CanCommit());
 
 	if (_error->empty() == false) {
 		bool Errors = _error->PendingError();
@@ -4665,7 +4666,7 @@ int main(int argc,const char *argv[])
 
    // Prepare the cache
    GCache = new CacheFile(c1out);
-   GCache->Open();
+   GCache->Open(GCache->CanCommit());
 
    // CNC:2004-02-18
    if (_error->empty() == false)
