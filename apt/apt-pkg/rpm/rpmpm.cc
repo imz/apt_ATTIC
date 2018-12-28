@@ -90,6 +90,47 @@ uint32_t collect_autoinstalled_flag(pkgDepCache &Cache, pkgCache::PkgIterator Pk
    return (Cache.getMarkAuto(Pkg) == pkgDepCache::AutoMarkFlag::Auto) ? 1 : 0;
 }
 
+std::string rpm_name_conversion(const pkgCache::PkgIterator &Pkg)
+{
+   string name = Pkg.Name();
+   string::size_type loc;
+   bool NeedLabel = false;
+
+   // Unmunge our package names so rpm can find them...
+   if ((loc = name.find('#')) != std::string::npos)
+   {
+      name = name.substr(0, loc);
+      NeedLabel = true;
+   }
+
+   if (((loc = name.rfind(".32bit")) != std::string::npos)
+      && (loc == name.length() - strlen(".32bit")))
+   {
+      name = name.substr(0,loc);
+   }
+
+   if (NeedLabel)
+   {
+      const char *VerStr = Pkg.CurrentVer().VerStr();
+      const char *Epoch = strchr(VerStr, ':');
+      if (Epoch)
+      {
+         VerStr = Epoch + 1;
+      }
+
+      name += "-";
+      name += VerStr;
+   }
+
+#if RPM_VERSION >= 0x040202
+   // This is needed for removal to work on multilib packages, but old
+   // rpm versions don't support name.arch in RPMDBI_LABEL, oh well...
+   name = name + "." + Pkg.CurrentVer().Arch();
+#endif
+
+   return name;
+}
+
 } // unnamed namespace
 
 // RPMPM::pkgRPMPM - Constructor					/*{{{*/
@@ -305,34 +346,12 @@ bool pkgRPMPM::Go()
    {
       string Name = I->Pkg.Name();
       string::size_type loc;
-      bool NeedLabel;
 
       switch (I->Op)
       {
       case Item::Purge:
       case Item::Remove:
-	 // Unmunge our package names so rpm can find them...
-	 NeedLabel = false;
-	 if ((loc = Name.find('#')) != string::npos) {
-	    Name = Name.substr(0,loc);
-	    NeedLabel = true;
-	 }
-	 if ((loc = Name.rfind(".32bit")) != string::npos &&
-	       loc == Name.length() - strlen(".32bit"))
-	    Name = Name.substr(0,loc);
-	 if (NeedLabel) {
-	    const char *VerStr = I->Pkg.CurrentVer().VerStr();
-	    const char *Epoch = strchr(VerStr, ':');
-	    if (Epoch)
-	       VerStr = Epoch + 1;
-	    Name += "-";
-	    Name += VerStr;
-	 }
-#if RPM_VERSION >= 0x040202
-	 // This is needed for removal to work on multilib packages, but old
-	 // rpm versions don't support name.arch in RPMDBI_LABEL, oh well...
-	 Name = Name + "." + I->Pkg.CurrentVer().Arch();
-#endif
+	 Name = rpm_name_conversion(I->Pkg);
 	 uninstall.push_back(apt_item(Name.c_str(), collect_autoinstalled_flag(Cache, I->Pkg)));
 	 unalloc.push_back(strdup(Name.c_str()));
 	 pkgs_uninstall.push_back(I->Pkg);
@@ -1144,7 +1163,7 @@ bool pkgRPMLibPM::UpdateMarks()
       if ((I->CurrentState == pkgCache::State::Installed)
          && ((Cache[I].Flags & important_flags) != (I->Flags & important_flags)))
       {
-         changed_packages.push_back(apt_item(I.Name(), collect_autoinstalled_flag(Cache, I)));
+         changed_packages.push_back(apt_item(rpm_name_conversion(I), collect_autoinstalled_flag(Cache, I)));
       }
    }
 
@@ -1194,6 +1213,8 @@ bool pkgRPMLibPM::UpdateMarks()
 
    for (auto iter = changed_packages.begin(); iter != changed_packages.end(); ++iter)
    {
+      size_t changed_count = 0;
+
       rpmdbMatchIterator MI;
       
 #if RPM_VERSION >= 0x040100
@@ -1210,6 +1231,8 @@ bool pkgRPMLibPM::UpdateMarks()
 
       while ((hdr = rpmdbNextIterator(MI)) != NULL)
       {
+         ++changed_count;
+
          rpmtd td = rpmtdNew();
 
          scope_exit free_td(std::bind(rpmtdFree, td));
@@ -1242,6 +1265,12 @@ bool pkgRPMLibPM::UpdateMarks()
       }
 
       rpmdbSetIteratorModified(MI, 1);
+
+      if (changed_count != 1)
+      {
+         _error->Error(_("Failed to change package flags for file %s: %zu packages was found for such name in rpmdb"), iter->file.c_str(), changed_count);
+         return false;
+      }
    }
 
    return true;
