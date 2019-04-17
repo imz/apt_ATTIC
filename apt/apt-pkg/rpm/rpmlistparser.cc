@@ -227,6 +227,22 @@ string rpmListParser::Version()
    return str;
 }
 
+// ListParser::DistTag - Return the DistTag
+string rpmListParser::DistTag()
+{
+#ifdef WITH_VERSION_CACHING
+   if (VI != NULL) {
+      return VI->DistTag();
+   }
+#endif
+
+   int type, count;
+   char *disttag;
+   int res;
+   res = headerGetEntry(header, RPMTAG_DISTTAG, &type, (void **)&disttag, &count);
+   return string(disttag?disttag:"");
+}
+
                                                                         /*}}}*/
 // ListParser::BuildTime - Return the buildtime				/*{{{*/
 // ---------------------------------------------------------------------
@@ -254,6 +270,7 @@ bool rpmListParser::NewVersion(pkgCache::VerIterator Ver)
 {
    int count, type;
    int_32 *num;
+   char *disttag;
 
 #if WITH_VERSION_CACHING
    // Cache it for future usage.
@@ -264,6 +281,7 @@ bool rpmListParser::NewVersion(pkgCache::VerIterator Ver)
    Ver->Section = UniqFindTagWrite(RPMTAG_GROUP);
    Ver->Arch = UniqFindTagWrite(RPMTAG_ARCH);
 
+   Ver->DistTag = UniqFindTagWrite(RPMTAG_DISTTAG);
    headerGetEntry(header, RPMTAG_BUILDTIME, &type, (void**)&num, &count);
    if (type == RPM_INT32_TYPE && num)
        Ver->BTime = *num;

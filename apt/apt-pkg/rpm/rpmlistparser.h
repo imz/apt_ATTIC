@@ -62,6 +62,7 @@ class rpmListParser : public pkgCacheGenerator::ListParser
    // These all operate against the current header
    virtual string Package();
    virtual string Version();
+   virtual string DistTag();
    virtual int BuildTime();
    virtual string Architecture();
    virtual bool NewVersion(pkgCache::VerIterator Ver);

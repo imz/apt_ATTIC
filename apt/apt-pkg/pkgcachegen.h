@@ -142,6 +142,7 @@ class pkgCacheGenerator::ListParser
    ListParser() : FoundFileDeps(false) {};
    virtual ~ListParser() {};
    virtual int BuildTime() = 0;
+   virtual string DistTag() {return string();};
 };
 
 bool pkgMakeStatusCache(pkgSourceList &List,OpProgress &Progress,

@@ -266,6 +266,7 @@ struct pkgCache::VerFile
 struct pkgCache::Version
 {
    map_ptrloc VerStr;            // Stringtable
+   map_ptrloc DistTag;           // Stringtable
    map_ptrloc BTime;             // int
    map_ptrloc Section;           // StringTable (StringItem)
    map_ptrloc Arch;              // StringTable
