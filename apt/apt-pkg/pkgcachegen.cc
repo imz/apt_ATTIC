@@ -28,6 +28,8 @@
 #include <apt-pkg/sptr.h>
 #include <apt-pkg/pkgsystem.h>
 
+#include <rpm/rpmlib.h>
+
 #include <apti18n.h>
 
 #include <vector>
@@ -39,6 +41,29 @@
 #include <system.h>
 									/*}}}*/
 typedef vector<pkgIndexFile *>::iterator FileIterator;
+
+static int CompareEVRDT(const char *aEVR, const char *aD, int aT,
+			const char *bEVR, const char *bD, int bT)
+{
+   int Res;
+   char *Aevr = strdup(aEVR);
+   char *Bevr = strdup(bEVR);
+   const char *aE, *aV, *aR;
+   const char *bE, *bV, *bR;
+
+   parseEVR(Aevr, &aE, &aV, &aR);
+   parseEVR(Bevr, &bE, &bV, &bR);
+
+   const int_32 aiE = aE ? strtol(bE, NULL, 10) : 0;
+   const int_32 biE = bE ? strtol(bE, NULL, 10) : 0;
+
+   Res = rpmEVRDTCompare(aE ? &aiE : NULL, aV, aR, aD, &aT,
+			 bE ? &biE : NULL, bV, bR, bD, &bT);
+   free(Aevr);
+   free(Bevr);
+
+   return Res;
+}
 
 // CacheGenerator::pkgCacheGenerator - Constructor			/*{{{*/
 // ---------------------------------------------------------------------
@@ -147,28 +172,15 @@ bool pkgCacheGenerator::MergeList(ListParser &List,
       // CNC:2002-07-09
       string Arch = List.Architecture();
       int BuildTime = List.BuildTime();
+      string DistTag = List.DistTag();
 
       pkgCache::VerIterator Ver = Pkg.VersionList();
       map_ptrloc *Last = &Pkg->VersionList;
       int Res = 1;
       for (; Ver.end() == false; Last = &Ver->NextVer, Ver++)
       {
-	 // 2003-02-20 - If the package is already installed, the
-	 //              architecture doesn't matter, unless
-	 //              --reinstall has been used.
-	 if (!ReInstall && List.IsDatabase())
-	    Res = Cache.VS->CmpVersion(Version, Ver.VerStr());
-	 else
-	    Res = Cache.VS->CmpVersionArch(Version,Arch,
-					   Ver.VerStr(),Ver.Arch());
-
-	 if (Res == 0) {
-	    int BTime = Ver.BTime();
-	    if (BuildTime < BTime)
-	       Res = -1;
-	    else if (BuildTime > BTime)
-	       Res = 1;
-	 }
+	 Res = CompareEVRDT(Version.c_str(), DistTag.c_str(), BuildTime,
+			    Ver.VerStr(), Ver.DistTag(), Ver.BTime());
 	 if (Res >= 0)
 	    break;
       }
@@ -204,16 +216,8 @@ bool pkgCacheGenerator::MergeList(ListParser &List,
 	 if (!List.IsDatabase())
 	 for (; Ver.end() == false; Last = &Ver->NextVer, Ver++)
 	 {
-	    // CNC:2002-07-09
-	    Res = Cache.VS->CmpVersionArch(Version,Arch,
-			    		   Ver.VerStr(),Ver.Arch());
-	    if (Res == 0) {
-		    int BTime = Ver.BTime();
-		    if (BuildTime < BTime)
-			    Res = -1;
-		    else if (BuildTime > BTime)
-			    Res = 1;
-	    }
+	    Res = CompareEVRDT(Version.c_str(), DistTag.c_str(), BuildTime,
+			       Ver.VerStr(), Ver.DistTag(), Ver.BTime());
 	    if (Res != 0)
 	       break;
 	 }
