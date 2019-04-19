@@ -21,6 +21,7 @@
 #include <apt-pkg/pkgcachegen.h>
 #include <apt-pkg/error.h>
 #include <apt-pkg/version.h>
+#include <apt-pkg/rpmversion.h>
 #include <apt-pkg/progress.h>
 #include <apt-pkg/sourcelist.h>
 #include <apt-pkg/configuration.h>
@@ -41,29 +42,6 @@
 #include <system.h>
 									/*}}}*/
 typedef vector<pkgIndexFile *>::iterator FileIterator;
-
-static int CompareEVRDT(const char *aEVR, const char *aD, int aT,
-			const char *bEVR, const char *bD, int bT)
-{
-   int Res;
-   char *Aevr = strdup(aEVR);
-   char *Bevr = strdup(bEVR);
-   const char *aE, *aV, *aR;
-   const char *bE, *bV, *bR;
-
-   parseEVR(Aevr, &aE, &aV, &aR);
-   parseEVR(Bevr, &bE, &bV, &bR);
-
-   const int_32 aiE = aE ? strtol(bE, NULL, 10) : 0;
-   const int_32 biE = bE ? strtol(bE, NULL, 10) : 0;
-
-   Res = rpmEVRDTCompare(aE ? &aiE : NULL, aV, aR, aD, &aT,
-			 bE ? &biE : NULL, bV, bR, bD, &bT);
-   free(Aevr);
-   free(Bevr);
-
-   return Res;
-}
 
 // CacheGenerator::pkgCacheGenerator - Constructor			/*{{{*/
 // ---------------------------------------------------------------------

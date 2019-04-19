@@ -19,11 +19,11 @@
 #include <apt-pkg/version.h>
 #include <apt-pkg/strutl.h>    
     
+int CompareEVRDT(const char *aEVR, const char *aD, int aT,
+		 const char *bEVR, const char *bD, int bT);
+
 class rpmVersioningSystem : public pkgVersioningSystem
 {     
-   void ParseVersion(const char *V, const char *VEnd, 
-		     char **Epoch, char **Version, char **Release);
-   
    public:
    
    // Compare versions..
