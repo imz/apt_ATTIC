@@ -1088,6 +1088,7 @@ static int AptLua_verdeplist(lua_State *L)
    return 1;
 }
 
+#if 0
 static int AptLua_verstrcmp(lua_State *L)
 {
    const char *Ver1, *Ver2;
@@ -1123,6 +1124,7 @@ static int AptLua_verstrcmp(lua_State *L)
       return 1;
    }
 }
+#endif
 
 static int AptLua_markkeep(lua_State *L)
 {
@@ -1418,7 +1420,7 @@ static const luaL_reg aptlib[] = {
    {"verisonline",	AptLua_verisonline},
    {"verprovlist",   	AptLua_verprovlist},
    {"verdeplist",   	AptLua_verdeplist},
-   {"verstrcmp",	AptLua_verstrcmp},
+   // {"verstrcmp",	AptLua_verstrcmp},
    {"markkeep",		AptLua_markkeep},
    {"markinstall",	AptLua_markinstall},
    {"markreinstall",	AptLua_markreinstall},

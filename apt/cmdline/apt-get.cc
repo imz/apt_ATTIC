@@ -41,6 +41,7 @@
 #include <apt-pkg/cachefile.h>
 #include <apt-pkg/sptr.h>
 #include <apt-pkg/versionmatch.h>
+#include <apt-pkg/rpmversion.h>
     
 #include <apti18n.h>
 
@@ -1544,7 +1545,7 @@ class bestVersionOrder
       bool operator() (const pkgCache::VerIterator &a, const pkgCache::VerIterator &b)
       {
 	 // CmpVersion sorts ascending
-	 int cmp = Cache_.VS().CmpVersion(a.VerStr(), b.VerStr());
+	 int cmp = CompareEVRDT(a.VerStr(), NULL, 0, b.VerStr(), NULL, 0);
 	 if (cmp == 0)
 	 {
 	    const pkgCache::Package *A = &(*a.ParentPkg());
@@ -1734,7 +1735,7 @@ pkgSrcRecords::Parser *FindSrc(const char *Name,pkgRecords &Recs,
       {
 	 /* Don't want to fall through because we are doing exact version 
 	    matching. */
-	 if (Cache.VS().CmpVersion(VerTag,Ver) != 0)
+	 if (CompareEVRDT(VerTag.c_str(), NULL, 0, Ver.c_str(), NULL, 0) != 0)
 	    continue;
 	 
 	 Last = Parse;
@@ -1743,7 +1744,7 @@ pkgSrcRecords::Parser *FindSrc(const char *Name,pkgRecords &Recs,
       }
 				  
       // Newer version or an exact match
-      if (Last == 0 || Cache.VS().CmpVersion(Version,Ver) < 0 || 
+      if (Last == 0 || CompareEVRDT(Version.c_str(), NULL, 0, Ver.c_str(), NULL, 0) < 0 ||
 	  (Parse->Package() == Src && IsMatch == false))
       {
 	 IsMatch = Parse->Package() == Src;

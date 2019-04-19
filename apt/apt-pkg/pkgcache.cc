@@ -532,23 +532,6 @@ bool pkgCache::VerIterator::Automatic() const
    return false;
 }
 									/*}}}*/
-// VerIterator::NewestFile - Return the newest file version relation	/*{{{*/
-// ---------------------------------------------------------------------
-/* This looks at the version numbers associated with all of the sources
-   this version is in and returns the highest.*/
-pkgCache::VerFileIterator pkgCache::VerIterator::NewestFile() const
-{
-   VerFileIterator Files = FileList();
-   VerFileIterator Highest = Files;
-   for (; Files.end() == false; Files++)
-   {
-      if (Owner->VS->CmpReleaseVer(Files.File().Version(),Highest.File().Version()) > 0)
-	 Highest = Files;
-   }
-   
-   return Highest;
-}
-									/*}}}*/
 // VerIterator::RelStr - Release description string			/*{{{*/
 // ---------------------------------------------------------------------
 /* This describes the version from a release-centric manner. The output is a 

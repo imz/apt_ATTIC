@@ -140,7 +140,6 @@ class pkgCache::VerIterator
    string RelStr();
    
    bool Automatic() const;
-   VerFileIterator NewestFile() const;
 
    inline VerIterator() : Ver(0), Owner(0) {};   
    inline VerIterator(pkgCache &Owner,Version *Trg = 0) : Ver(Trg), 

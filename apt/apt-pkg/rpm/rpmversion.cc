@@ -32,6 +32,33 @@
 #include <rpm/rpmds.h>
 #endif
 
+// CompareEVRDT - rpmEVRDTCompare wrapper			/*{{{*/
+// ---------------------------------------------------------------------
+/* Wrapper for librpm rpmEVRDTCompare() */
+int CompareEVRDT(const char *aEVR, const char *aD, int aT,
+			const char *bEVR, const char *bD, int bT)
+{
+   int Res;
+   char *Aevr = strdup(aEVR);
+   char *Bevr = strdup(bEVR);
+   const char *aE, *aV, *aR;
+   const char *bE, *bV, *bR;
+
+   parseEVR(Aevr, &aE, &aV, &aR);
+   parseEVR(Bevr, &bE, &bV, &bR);
+
+   const int_32 aiE = aE ? strtol(bE, NULL, 10) : 0;
+   const int_32 biE = bE ? strtol(bE, NULL, 10) : 0;
+
+   Res = rpmEVRDTCompare(aE ? &aiE : NULL, aV, aR, aD, &aT,
+			 bE ? &biE : NULL, bV, bR, bD, &bT);
+   free(Aevr);
+   free(Bevr);
+
+   return Res;
+}
+// 									/*}}}*/
+
 rpmVersioningSystem rpmVS;
 
 // rpmVS::rpmVersioningSystem - Constructor				/*{{{*/
@@ -40,117 +67,6 @@ rpmVersioningSystem rpmVS;
 rpmVersioningSystem::rpmVersioningSystem()
 {
    Label = "Standard .rpm";
-}
-									/*}}}*/
-// rpmVS::ParseVersion - Parse a version into it's components           /*{{{*/
-// ---------------------------------------------------------------------
-/* Code ripped from rpmlib */
-void rpmVersioningSystem::ParseVersion(const char *V, const char *VEnd,
-				       char **Epoch, 
-				       char **Version,
-				       char **Release)
-{
-   string tmp = string(V, VEnd);
-   char *evr = strdup(tmp.c_str());
-   const char *epoch = NULL;
-   const char *version = NULL;
-   const char *release = NULL;
-   char *s;
-
-   assert(evr != NULL);
-   
-   s = strrchr(evr, '-');
-   if (s) {
-      *s++ = '\0';
-      release = s;
-   }
-   s = evr;
-   while (isdigit(*s)) s++;
-   if (*s == ':')
-   {
-      epoch = evr;
-      *s++ = '\0';
-      version = s;
-      if (*epoch == '\0') epoch = "0";
-   }
-   else
-   {
-#if RPM_VERSION >= 0x040100
-      epoch = "0";
-#endif
-      version = evr;
-   }
-
-#define Xstrdup(a) (a) ? strdup(a) : NULL
-   *Epoch = Xstrdup(epoch);
-   *Version = Xstrdup(version);
-   *Release = Xstrdup(release);
-#undef Xstrdup
-   free(evr);
-}
-									/*}}}*/
-// rpmVS::CmpVersion - Comparison for versions				/*{{{*/
-// ---------------------------------------------------------------------
-/* This fragments the version into E:V-R triples and compares each 
-   portion separately. */
-int rpmVersioningSystem::DoCmpVersion(const char *A,const char *AEnd,
-				      const char *B,const char *BEnd)
-{
-   char *AE, *AV, *AR;
-   char *BE, *BV, *BR;
-   int rc = 0;
-   ParseVersion(A, AEnd, &AE, &AV, &AR);
-   ParseVersion(B, BEnd, &BE, &BV, &BR);
-   if (AE && !BE)
-       rc = 1;
-   else if (!AE && BE)
-       rc = -1;
-   else if (AE && BE)
-   {
-      int AEi, BEi;
-      AEi = atoi(AE);
-      BEi = atoi(BE);
-      if (AEi < BEi)
-	  rc = -1;
-      else if (AEi > BEi)
-	  rc = 1;
-   }
-   if (rc == 0)
-   {
-      rc = rpmvercmp(AV, BV);
-      if (rc == 0) {
-	  if (AR && !BR)
-	      rc = 1;
-	  else if (!AR && BR)
-	      rc = -1;
-	  else if (AR && BR)
-	      rc = rpmvercmp(AR, BR);
-      }
-   }
-   free(AE);free(AV);free(AR);;
-   free(BE);free(BV);free(BR);;
-   return rc;
-}
-									/*}}}*/
-// rpmVS::DoCmpVersionArch - Compare versions, using architecture	/*{{{*/
-// ---------------------------------------------------------------------
-/* */
-int rpmVersioningSystem::DoCmpVersionArch(const char *A,const char *Aend,
-					  const char *AA,const char *AAend,
-					  const char *B,const char *Bend,
-					  const char *BA,const char *BAend)
-{
-   int rc = DoCmpVersion(A, Aend, B, Bend);
-   if (rc == 0)
-   {
-      int aa = rpmMachineScore(RPM_MACHTABLE_INSTARCH, AA); 
-      int ba = rpmMachineScore(RPM_MACHTABLE_INSTARCH, BA); 
-      if (aa < ba)
-	 rc = 1;
-      else if (aa > ba)
-	 rc = -1;
-   }
-   return rc;
 }
 									/*}}}*/
 // rpmVS::CheckDep - Check a single dependency				/*{{{*/

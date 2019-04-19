@@ -19,27 +19,15 @@
 #include <apt-pkg/version.h>
 #include <apt-pkg/strutl.h>    
     
+int CompareEVRDT(const char *aEVR, const char *aD, int aT,
+		 const char *bEVR, const char *bD, int bT);
+
 class rpmVersioningSystem : public pkgVersioningSystem
 {     
-   void ParseVersion(const char *V, const char *VEnd, 
-		     char **Epoch, char **Version, char **Release);
-   
    public:
    
-   // Compare versions..
-   virtual int DoCmpVersion(const char *A,const char *Aend,
-			    const char *B,const char *Bend);
-   virtual int DoCmpVersionArch(const char *A,const char *Aend,
-		   		const char *AA,const char *AAend,
-				const char *B,const char *Bend,
-				const char *BA,const char *BAend);
    virtual bool CheckDep(const char *PkgVer,int Op,const char *DepVer);
    virtual bool CheckDep(const char *PkgVer,pkgCache::DepIterator Dep);
-   virtual int DoCmpReleaseVer(const char *A,const char *Aend,
-			     const char *B,const char *Bend)
-   {
-      return DoCmpVersion(A,Aend,B,Bend);
-   }   
    virtual string UpstreamVersion(const char *A);
 
    rpmVersioningSystem();
