@@ -698,7 +698,8 @@ pkgAcqArchive::pkgAcqArchive(pkgAcquire *Owner,pkgSourceList *Sources,
       StoreFilename = QuoteString(Version.ParentPkg().Name(),"_:") + '_' +
 	              QuoteString(Version.VerStr(),"_:") + '_' +
      	              QuoteString(Version.Arch(),"_:.") + '_' +
-		      QuoteString(BTss.str(),"_") +
+		      QuoteString(BTss.str(),"_") + '_' +
+     	              QuoteString(Version.DistTag(),"_:.") +
 	              "." + flExtension(Parse.FileName());
    }
       
