@@ -238,9 +238,10 @@ string rpmListParser::DistTag()
 
    int type, count;
    char *disttag;
-   int res;
-   res = headerGetEntry(header, RPMTAG_DISTTAG, &type, (void **)&disttag, &count);
-   return string(disttag?disttag:"");
+   if (headerGetEntry(header, RPMTAG_DISTTAG, &type, (void **)&disttag, &count) == 1
+       && count > 0)
+     return string(disttag);
+   return string("");
 }
 
                                                                         /*}}}*/
