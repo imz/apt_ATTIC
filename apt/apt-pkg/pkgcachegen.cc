@@ -260,6 +260,7 @@ bool pkgCacheGenerator::MergeFileProvides(ListParser &List)
       string Version = List.Version();
       if (Version.empty() == true)
 	 continue;
+      string DistTag = List.DistTag();
       int BuildTime = List.BuildTime();
       
       pkgCache::PkgIterator Pkg = Cache.FindPkg(PackageName);
@@ -290,7 +291,7 @@ bool pkgCacheGenerator::MergeFileProvides(ListParser &List)
       for (; Ver.end() == false; Ver++)
       {
 	 // CNC:2002-07-25
-	 if (Ver->Hash == Hash && strcmp(Version.c_str(), Ver.VerStr()) == 0 && BuildTime == Ver.BTime())
+	 if (Ver->Hash == Hash && strcmp(Version.c_str(), Ver.VerStr()) == 0 && BuildTime == Ver.BTime() && DistTag == Ver.DistTag())
 	 {
 	    if (List.CollectFileProvides(Cache,Ver) == false)
 	       return _error->Error(_("Error occured while processing %s (CollectFileProvides)"),PackageName.c_str());
