@@ -345,7 +345,11 @@ void rpmRecordParser::GetRec(const char *&Start,const char *&Stop)
        snprintf(buf, sizeof(buf), "%s-", str);
    BufCat(buf);
    headerGetEntry(HeaderP, RPMTAG_RELEASE, &type, (void **)&str, &count);
-   BufCat(str);
+   if (headerGetEntry(HeaderP, RPMTAG_BUILDTIME, &type, (void **)&numv, &count)==1)
+       snprintf(buf, sizeof(buf), "%s@%i", str, numv[0]);
+   else
+       snprintf(buf, sizeof(buf), "%s", str);
+   BufCat(buf);
 
 //   headerGetEntry(HeaderP, RPMTAG_DISTRIBUTION, &type, (void **)&str, &count);
 //   fprintf(f, "Distribution: %s\n", str);
