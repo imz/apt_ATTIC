@@ -42,6 +42,20 @@ rpmVersioningSystem::rpmVersioningSystem()
 }
 									/*}}}*/
 
+static char * findEVRPostfix(char * const evrt)
+{
+   char *s = &evrt[strlen(evrt)];
+   while (s != evrt) {
+      --s;
+      if (*s == '@') {
+         return s;
+      }
+      if (!isdigit(*s))
+         break;
+   }
+   return NULL;
+}
+
 /* Having the const modifier on the values of the output parameters may seem
    unjustified, but this has the nice property that they cannot be freed;
    e.g., free(*vp) in subsequent code would be invalid.
@@ -53,22 +67,11 @@ static void parseEVRT(char * const evrt,
                       const char ** const rp,
                       const char ** const tp)
 {
-   const char *buildtime = NULL;
-   {
-      char *s = &evrt[strlen(evrt)];
-      while (s != evrt) {
-         --s;
-         if (*s == '@') {
-            buildtime = &s[1];
-            *s = 0;
-            break;
-         }
-         if (!isdigit(*s))
-            break;
-      }
-   }
-   if (tp) *tp = buildtime;
+   char *buildtime = findEVRPostfix(evrt);
+   if (buildtime)
+      *(buildtime++) = 0;
    parseEVR(evrt, ep, vp, rp);
+   if (tp) *tp = buildtime;
 }
 
 // rpmVS::CmpVersion - Comparison for versions				/*{{{*/
