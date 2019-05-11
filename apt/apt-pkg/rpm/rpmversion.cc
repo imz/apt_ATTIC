@@ -199,13 +199,22 @@ bool rpmVersioningSystem::CheckDep(const char *PkgVer,
       break;
    }
 
+   const char * const PkgVer_end = PkgVer ? findEVRPostfix((char *)PkgVer) : NULL;
+   const size_t PkgVer_len = PkgVer_end ? PkgVer_end-PkgVer : 0;
+
    // optimize: equal version strings => equal versions
    if ((DepFlags & RPMSENSE_SENSEMASK) == RPMSENSE_EQUAL)
       if (PkgVer && DepVer) {
-         const bool rc = strcmp(PkgVer, DepVer) == 0;
+         const bool rc = PkgVer_end ?
+            strncmp(PkgVer, DepVer, PkgVer_len) == 0
+            && DepVer[PkgVer_len] == '\0'
+            : strcmp(PkgVer, DepVer) == 0;
          if (rc)
 	    return invert ? false : true;
       }
+
+   if (PkgVer_end)
+      PkgVer = strndupa(PkgVer, PkgVer_len);
 
 #if RPM_VERSION >= 0x040100
    rpmds pds = rpmdsSingle(RPMTAG_PROVIDENAME, "", PkgVer, PkgFlags);
