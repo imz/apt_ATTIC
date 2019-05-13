@@ -1,6 +1,6 @@
 Name: apt
 Version: 0.5.15lorg2
-Release: alt53
+Release: alt53.M80P.1
 
 Summary: Debian's Advanced Packaging Tool with RPM support
 Summary(ru_RU.UTF-8): Debian APT - Усовершенствованное средство управления пакетами с поддержкой RPM
@@ -276,6 +276,15 @@ unset RPM_PYTHON
 # Probably %%doc with README.rsync?
 
 %changelog
+* Mon May 13 2019 Ivan Zakharyaschev <imz@altlinux.org> 0.5.15lorg2-alt53.M80P.1
+- Add buildtime to VerStrs (used by APT to identify package versions).
+
+  This data is used in two manners: by CheckDep() and by *CmpVersion();
+  the latter needs buildtime to determine the correct upgrade direction and
+  can be called through the API with some externally supplied versions.
+  In order to honor buildtime without changing the API and its clients, we pass
+  buildtime inside the existing argument. (Also fixes ALT#36528)
+
 * Fri Nov 27 2015 Ivan Zakharyaschev <imz@altlinux.org> 0.5.15lorg2-alt53
 - doc/: Add a note about APT_CONFIG in the -c description
   (Closes: Debian #578267) (thx David Kalnischkies).
