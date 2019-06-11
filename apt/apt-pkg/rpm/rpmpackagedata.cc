@@ -20,6 +20,18 @@ RPMPackageData::RPMPackageData()
    , ArchScores(31), VerMap(517)
 #endif
 {
+   m_VerMapRealloc.reset(new pkgCacheGenerator::DynamicFunction(
+      [this] (void const *oldMap, void const *newMap)
+   {
+      for (auto & [key1, value1]: VerMap)
+      {
+         for (auto & [key2, value2] : value1)
+         {
+            value2.ReMap(oldMap, newMap);
+         }
+      }
+   }));
+
    BaseArch = _config->Find("APT::Architecture");
    if (BaseArch == "x86_64" || BaseArch == "ia64" ||
        BaseArch == "ppc64" || BaseArch == "sparc64")
