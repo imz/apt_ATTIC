@@ -82,7 +82,7 @@ bool MMap::Map(FileFd &Fd)
    // Map it.
    Base = mmap(0,iSize,Prot,Map,Fd.Fd(),0);
    if (Base == MAP_FAILED)
-      return _error->Errno("mmap",_("Couldn't make mmap of %lu bytes"),iSize);
+      return _error->Errno("mmap",_("Couldn't make mmap of %llu bytes"),iSize);
 
    return true;
 }
@@ -188,7 +188,7 @@ DynamicMMap::~DynamicMMap()
       return;
    }
 
-   unsigned long EndOfFile = iSize;
+   unsigned long long EndOfFile = iSize;
    iSize = WorkSpace;
    Close(false);
    Fd->Truncate(EndOfFile);
@@ -199,7 +199,7 @@ DynamicMMap::~DynamicMMap()
 /* This allocates a block of memory aligned to the given size */
 unsigned long DynamicMMap::RawAllocate(unsigned long Size,unsigned long Aln)
 {
-   unsigned long Result = iSize;
+   unsigned long long Result = iSize;
    if (Aln != 0)
       Result += Aln - (iSize%Aln);
 

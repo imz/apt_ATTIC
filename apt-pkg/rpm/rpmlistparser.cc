@@ -177,7 +177,7 @@ bool rpmListParser::NewVersion(pkgCache::VerIterator &Ver)
    Ver->Arch = WriteUniqString(Handler->Arch());
 
    // Archive Size
-   Ver->Size = (unsigned long long)Handler->FileSize();
+   Ver->Size = Handler->FileSize();
 
    // Unpacked Size (in kbytes)
    Ver->InstalledSize = Handler->InstalledSize();
@@ -435,7 +435,7 @@ bool rpmListParser::LoadReleaseInfo(pkgCache::PkgFileIterator &FileI,
 }
                                                                         /*}}}*/
 
-unsigned long rpmListParser::Size()
+unsigned long long rpmListParser::Size()
 {
    return (Handler->InstalledSize() + 512) / 1024;
 }
