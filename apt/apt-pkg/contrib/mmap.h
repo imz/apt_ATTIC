@@ -34,6 +34,7 @@
 #include <sys/mman.h>
 
 #include <apt-pkg/fileutl.h>
+#include <apt-pkg/optional.h>
 
 using std::string;
 
@@ -100,10 +101,10 @@ class DynamicMMap : public MMap
    public:
 
    // Allocation
-   unsigned long RawAllocate(unsigned long long Size,unsigned long Aln = 0);
-   unsigned long Allocate(unsigned long ItemSize);
-   unsigned long WriteString(const char *String,unsigned long Len = std::numeric_limits<unsigned long>::max());
-   inline unsigned long WriteString(const string &S) {return WriteString(S.c_str(),S.length());};
+   optional<unsigned long> RawAllocate(unsigned long long Size,unsigned long Aln = 0);
+   optional<unsigned long> Allocate(unsigned long ItemSize);
+   optional<unsigned long> WriteString(const char *String,unsigned long Len = std::numeric_limits<unsigned long>::max());
+   inline optional<unsigned long> WriteString(const string &S) {return WriteString(S.c_str(),S.length());};
    void UsePools(Pool &P,unsigned int Count) {Pools = &P; PoolCount = Count;};
    
    DynamicMMap(FileFd &F,unsigned long Flags,unsigned long long WorkSpace = 2*1024*1024,

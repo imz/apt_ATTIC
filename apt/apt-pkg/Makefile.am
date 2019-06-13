@@ -80,6 +80,7 @@ libapt_pkg_la_SOURCES = \
 	init.h \
 	luaiface.cc \
 	luaiface.h \
+	optional.h \
 	orderlist.cc \
 	orderlist.h \
 	packagemanager.cc \
