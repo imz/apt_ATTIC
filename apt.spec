@@ -1,6 +1,6 @@
 Name: apt
 Version: 0.5.15lorg2
-Release: alt69
+Release: alt70
 
 Summary: Debian's Advanced Packaging Tool with RPM support
 Summary(ru_RU.UTF-8): Debian APT - Усовершенствованное средство управления пакетами с поддержкой RPM
@@ -317,6 +317,9 @@ unset RPM_PYTHON
 %_libdir/%name/methods/https
 
 %changelog
+* Wed Jun 26 2019 Aleksei Nikiforov <darktemplar@altlinux.org> 0.5.15lorg2-alt70
+- Introduced new function ListUpdate for improved packagekit support.
+
 * Tue Jun 11 2019 Aleksei Nikiforov <darktemplar@altlinux.org> 0.5.15lorg2-alt69
 - Ported dynamic memory allocation from Debian.
 - Bumped soname due to ABI changes.
