@@ -106,7 +106,7 @@ pkgRPMPM::~pkgRPMPM()
 // RPMPM::Install - Install a package					/*{{{*/
 // ---------------------------------------------------------------------
 /* Add an install operation to the sequence list */
-bool pkgRPMPM::Install(PkgIterator Pkg, const string &File)
+bool pkgRPMPM::Install(PkgIterator Pkg, string File)
 {
    if (File.empty() == true || Pkg.end() == true)
       return _error->Error(_("Internal Error, No file name for %s"),Pkg.Name());

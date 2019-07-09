@@ -136,7 +136,7 @@ bool Lua::RunScripts(const char *ConfListKey, bool CacheChunks)
       int Count = 0;
       const Configuration::Item *Top = _config->Tree(ConfListKey);
       for (Top = (Top == 0?0:Top->Child); Top != 0; Top = Top->Next) {
-	 const string &Value = Top->Value;
+	 string Value = Top->Value;
 	 if (Value.empty() == true)
 	    continue;
 	 if (Value == "interactive") {

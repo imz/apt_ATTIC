@@ -123,7 +123,7 @@ bool RsyncMethod::RsyncConn::initProxy()
 
 /* RsyncConnExec implementation */
 
-RsyncMethod::RsyncConnExec::RsyncConnExec(URI u, const string &_proxy, const string &prog)
+RsyncMethod::RsyncConnExec::RsyncConnExec(URI u, string _proxy, string prog)
    : RsyncConn(u,_proxy), ChildPid(-1), ChildFd(-1)
 {
    program = prog.empty() ? RSYNC_PROGRAM : prog;
@@ -501,7 +501,7 @@ void RsyncMethod::SigTerm(int)
 // RsyncMethod::Configuration - Handle a configuration message		/*{{{*/
 // ---------------------------------------------------------------------
 /* We stash the desired pipeline depth */
-bool RsyncMethod::Configuration(const string &Message)
+bool RsyncMethod::Configuration(string Message)
 {
    if (pkgAcqMethod::Configuration(Message) == false)
 	  return false;

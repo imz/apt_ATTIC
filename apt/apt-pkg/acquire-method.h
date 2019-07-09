@@ -61,17 +61,17 @@ class pkgAcqMethod
    string FailExtra;
    
    // Handlers for messages
-   virtual bool Configuration(const string &Message);
+   virtual bool Configuration(string Message);
    virtual bool Fetch(FetchItem * /*Item*/) {return true;};
    
    // Outgoing messages
    void Fail(bool Transient = false);
-   inline void Fail(const string &Why, bool Transient = false) { Fail(Why.c_str(), Transient);};
+   inline void Fail(string Why, bool Transient = false) { Fail(Why.c_str(), Transient);};
    void Fail(const char *Why, bool Transient = false);
    void URIStart(FetchResult &Res);
    void URIDone(FetchResult &Res,FetchResult *Alt = 0);
-   bool MediaFail(const string &Required,const string &Drive);
-   bool NeedAuth(const string &Description,string &User,string &Pass);
+   bool MediaFail(string Required,string Drive);
+   bool NeedAuth(string Description,string &User,string &Pass);
    virtual void Exit() {};
    // CNC:2004-04-27
    virtual string PreferredURI() { return ""; };
@@ -87,10 +87,10 @@ class pkgAcqMethod
    void Log(const char *Format,...);
    void Status(const char *Format,...);
    void Warning(const char *Format,...);
-   void Redirect(const string &NewURI);
+   void Redirect(string NewURI);
 
    int Run(bool Single = false);
-   inline void SetFailExtraMsg(const string &Msg) {FailExtra = Msg;};
+   inline void SetFailExtraMsg(string Msg) {FailExtra = Msg;};
    
    pkgAcqMethod(const char *Ver,unsigned long Flags = 0);
    virtual ~pkgAcqMethod() {};
