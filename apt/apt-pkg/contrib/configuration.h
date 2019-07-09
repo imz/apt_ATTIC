@@ -98,7 +98,7 @@ class Configuration
    void Dump(std::ostream& str);
 
    // CNC:2003-02-23 - Copy constructor.
-   Configuration(const Configuration &Conf);
+   Configuration(Configuration Conf);
 
    Configuration(const Item *Root);
    Configuration();

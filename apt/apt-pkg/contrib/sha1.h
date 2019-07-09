@@ -32,7 +32,7 @@ class SHA1SumValue
    public:
 
    // Accessors
-   bool operator ==(const SHA1SumValue &rhs) const; 
+   bool operator ==(SHA1SumValue rhs) const; 
    string Value() const;
    inline void Value(unsigned char S[20])
          {for (int I = 0; I != sizeof(Sum); I++) S[I] = Sum[I];};

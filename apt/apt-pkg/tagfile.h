@@ -39,8 +39,8 @@ class pkgTagSection
      
    public:
    
-   inline bool operator ==(const pkgTagSection &rhs) {return Section == rhs.Section;};
-   inline bool operator !=(const pkgTagSection &rhs) {return Section != rhs.Section;};
+   inline bool operator ==(pkgTagSection rhs) {return Section == rhs.Section;};
+   inline bool operator !=(pkgTagSection rhs) {return Section != rhs.Section;};
    
    bool Find(const char *Tag,const char *&Start, const char *&End) const;
    bool Find(const char *Tag,unsigned &Pos) const;

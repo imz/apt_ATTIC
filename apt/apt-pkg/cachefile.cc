@@ -160,8 +160,8 @@ int CacheFile::NameComp(const void *a,const void *b)
       return (*(pkgCache::Package **)a - *(pkgCache::Package **)b);
    }
    
-   const pkgCache::Package &A = **(pkgCache::Package **)a;
-   const pkgCache::Package &B = **(pkgCache::Package **)b;
+   pkgCache::Package A = **(pkgCache::Package **)a;
+   pkgCache::Package B = **(pkgCache::Package **)b;
    
    return strcmp(SortCache->StrP + A.Name,SortCache->StrP + B.Name);
 }
@@ -287,7 +287,7 @@ bool CacheFile::CanCommit() const
 // ---------------------------------------------------------------------
 /* This prints out a string of space separated words with a title and 
    a two space indent line wraped to the current screen width. */
-bool ShowList(std::ostream &out, const std::string &Title, std::string List, const std::string &VersionsList, size_t l_ScreenWidth)
+bool ShowList(std::ostream &out, std::string Title, std::string List, std::string VersionsList, size_t l_ScreenWidth)
 {
    if (List.empty())
    {
@@ -1058,7 +1058,7 @@ void Stats(std::ostream &out, std::ostream &l_c3out, pkgDepCache &Dep, pkgDepCac
 }
 									/*}}}*/
 
-bool pkgDoAuto(std::ostream &c1out, const CommandLine &CmdL, int &auto_mark_changed, pkgDepCache &Dep)
+bool pkgDoAuto(std::ostream &c1out, CommandLine CmdL, int &auto_mark_changed, pkgDepCache &Dep)
 {
    if (CmdL.FileList[1] == nullptr)
    {
@@ -1112,7 +1112,7 @@ bool pkgDoAuto(std::ostream &c1out, const CommandLine &CmdL, int &auto_mark_chan
    return true;
 }
 
-bool pkgDoShowAuto(std::ostream &cout, const CommandLine &CmdL, pkgDepCache &Dep)
+bool pkgDoShowAuto(std::ostream &cout, CommandLine CmdL, pkgDepCache &Dep)
 {
    std::vector<string> packages;
 

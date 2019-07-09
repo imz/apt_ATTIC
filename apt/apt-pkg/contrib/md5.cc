@@ -219,7 +219,7 @@ string MD5SumValue::Value() const
 // MD5SumValue::operator == - Comparitor				/*{{{*/
 // ---------------------------------------------------------------------
 /* Call memcmp on the buffer */
-bool MD5SumValue::operator ==(const MD5SumValue &rhs) const
+bool MD5SumValue::operator ==(MD5SumValue rhs) const
 {
    return memcmp(Sum,rhs.Sum,sizeof(Sum)) == 0;
 }

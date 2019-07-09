@@ -7,7 +7,7 @@
 class scope_exit
 {
 public:
-   explicit scope_exit(const std::function<void()> &l_function)
+   explicit scope_exit(std::function<void()> l_function)
       : m_function(l_function)
    {
    }

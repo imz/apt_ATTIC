@@ -322,7 +322,7 @@ struct TlsFd : public MethodFd
    }
 };
 
-bool UnwrapTLS(const std::string &Host, std::unique_ptr<MethodFd> &Fd,
+bool UnwrapTLS(std::string Host, std::unique_ptr<MethodFd> &Fd,
 		      unsigned long Timeout, pkgAcqMethod *Owner)
 {
    int err;

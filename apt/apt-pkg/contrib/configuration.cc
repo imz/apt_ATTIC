@@ -52,7 +52,7 @@ Configuration::Configuration(const Item *Root) : Root((Item *)Root), ToFree(fals
 };
 
 // CNC:2003-02-23 - Copy constructor.
-Configuration::Configuration(const Configuration &Conf) : ToFree(true)
+Configuration::Configuration(Configuration Conf) : ToFree(true)
 {
    Root = new Item;
    if (Conf.Root->Child)

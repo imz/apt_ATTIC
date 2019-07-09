@@ -84,7 +84,7 @@ class OpTextProgress : public OpProgress
    
    OpTextProgress(bool NoUpdate = false) : NoUpdate(NoUpdate), 
                 NoDisplay(false), LastLen(0) {};
-   OpTextProgress(const Configuration &Config);
+   OpTextProgress(Configuration Config);
    virtual ~OpTextProgress() {Done();};
 };
 

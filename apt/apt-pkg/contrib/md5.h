@@ -41,7 +41,7 @@ class MD5SumValue
    public:
 
    // Accessors
-   bool operator ==(const MD5SumValue &rhs) const; 
+   bool operator ==(MD5SumValue rhs) const; 
    string Value() const;
    inline void Value(unsigned char S[16]) 
          {for (int I = 0; I != sizeof(Sum); I++) S[I] = Sum[I];};

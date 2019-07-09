@@ -94,7 +94,7 @@ private:
 // ---------------------------------------------------------------------
 /* This prints out a string of space separated words with a title and
 a two space indent line wraped to the current screen width. */
-bool ShowList(std::ostream &out, const std::string &Title, std::string List, const std::string &VersionsList, size_t l_ScreenWidth);
+bool ShowList(std::ostream &out, std::string Title, std::string List, std::string VersionsList, size_t l_ScreenWidth);
 
 // ShowBroken - Debugging aide
 // ---------------------------------------------------------------------
@@ -138,7 +138,7 @@ bool ShowEssential(std::ostream &out, std::ostream &l_c3out, CacheFile &Cache, p
 // Stats - Show some statistics
 void Stats(std::ostream &out, std::ostream &l_c3out, pkgDepCache &Dep, pkgDepCache::State *State);
 
-bool pkgDoAuto(std::ostream &c1out, const CommandLine &CmdL, int &auto_mark_changed, pkgDepCache &Dep);
-bool pkgDoShowAuto(std::ostream &cout, const CommandLine &CmdL, pkgDepCache &Dep);
+bool pkgDoAuto(std::ostream &c1out, CommandLine CmdL, int &auto_mark_changed, pkgDepCache &Dep);
+bool pkgDoShowAuto(std::ostream &cout, CommandLine CmdL, pkgDepCache &Dep);
 
 #endif

@@ -55,9 +55,9 @@ class pkgRPMPM : public pkgPackageManager
    virtual bool Configure(PkgIterator Pkg) override;
    virtual bool Remove(PkgIterator Pkg,bool Purge = false) override;
     
-   virtual bool Process(const std::vector<apt_item> &install,
-		const std::vector<apt_item> &upgrade,
-		const std::vector<apt_item> &uninstall) {return false;};
+   virtual bool Process(std::vector<apt_item> install,
+		std::vector<apt_item> upgrade,
+		std::vector<apt_item> uninstall) {return false;};
    
    virtual bool Go() override;
    virtual void Reset() override;
@@ -71,10 +71,10 @@ class pkgRPMPM : public pkgPackageManager
 class pkgRPMExtPM : public pkgRPMPM
 {
    protected:
-   bool ExecRPM(Item::RPMOps op, const std::vector<apt_item> &files);
-   virtual bool Process(const std::vector<apt_item> &install,
-		const std::vector<apt_item> &upgrade,
-		const std::vector<apt_item> &uninstall) override;
+   bool ExecRPM(Item::RPMOps op, std::vector<apt_item> files);
+   virtual bool Process(std::vector<apt_item> install,
+		std::vector<apt_item> upgrade,
+		std::vector<apt_item> uninstall) override;
 
    public:
    pkgRPMExtPM(pkgDepCache *Cache);
@@ -92,10 +92,10 @@ class pkgRPMLibPM : public pkgRPMPM
 #endif
 
    bool ParseRpmOpts(const char *Cnf, int *tsFlags, int *probFilter);
-   bool AddToTransaction(Item::RPMOps op, const std::vector<apt_item> &files);
-   virtual bool Process(const std::vector<apt_item> &install,
-		const std::vector<apt_item> &upgrade,
-		const std::vector<apt_item> &uninstall) override;
+   bool AddToTransaction(Item::RPMOps op, std::vector<apt_item> files);
+   virtual bool Process(std::vector<apt_item> install,
+		std::vector<apt_item> upgrade,
+		std::vector<apt_item> uninstall) override;
 
    public:
 

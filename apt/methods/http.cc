@@ -102,7 +102,7 @@ void CircleBuf::Reset()
 // ---------------------------------------------------------------------
 /* This fills up the buffer with as much data as is in the FD, assuming it
    is non-blocking.. */
-bool CircleBuf::Read(const std::unique_ptr<MethodFd> &Fd)
+bool CircleBuf::Read(std::unique_ptr<MethodFd> Fd)
 {
    while (1)
    {
@@ -173,7 +173,7 @@ void CircleBuf::FillOut()
 // CircleBuf::Write - Write from the buffer into a FD			/*{{{*/
 // ---------------------------------------------------------------------
 /* This empties the buffer into the FD. */
-bool CircleBuf::Write(const std::unique_ptr<MethodFd> &Fd)
+bool CircleBuf::Write(std::unique_ptr<MethodFd> Fd)
 {
    while (1)
    {

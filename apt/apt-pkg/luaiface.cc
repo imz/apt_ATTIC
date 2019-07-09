@@ -385,7 +385,7 @@ void Lua::SetGlobal(const char *Name, vector<string> &Value,
    Globals.push_back(Name);
 }
 
-void Lua::SetGlobal(const char *Name, const std::vector<apt_item> &Value, int Total)
+void Lua::SetGlobal(const char *Name, std::vector<apt_item> Value, int Total)
 {
    lua_newtable(L);
 

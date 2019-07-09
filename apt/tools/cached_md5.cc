@@ -68,7 +68,7 @@ CachedMD5::~CachedMD5()
 	   I != MD5Table.end(); I++ )
       {
          string File = (*I).first;
-         const FileData &Data = (*I).second;
+         FileData Data = (*I).second;
          fprintf(f, "%s %s %lu\n",
 	         File.c_str(), Data.MD5.c_str(), Data.TimeStamp );
       }

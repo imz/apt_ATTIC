@@ -35,7 +35,7 @@ struct apt_item
    std::string file;
    uint32_t autoinstalled;
 
-   apt_item(const std::string &l_file, uint32_t l_autoinstalled)
+   apt_item(std::string l_file, uint32_t l_autoinstalled)
       : file(l_file),
       autoinstalled(l_autoinstalled)
    {

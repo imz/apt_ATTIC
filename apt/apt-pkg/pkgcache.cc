@@ -487,7 +487,7 @@ void pkgCache::DepIterator::GlobOr(DepIterator &Start,DepIterator &End)
 // ---------------------------------------------------------------------
 /* This just looks over the version list to see if B is listed before A. In
    most cases this will return in under 4 checks, ver lists are short. */
-int pkgCache::VerIterator::CompareVer(const VerIterator &B) const
+int pkgCache::VerIterator::CompareVer(VerIterator B) const
 {
    // Check if they are equal
    if (*this == B)

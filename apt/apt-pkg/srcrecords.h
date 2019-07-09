@@ -57,7 +57,7 @@ class pkgSrcRecords
 	 unsigned char Type;
       };
 	
-      inline const pkgIndexFile &Index() const {return *iIndex;};
+      inline pkgIndexFile Index() const {return *iIndex;};
       
       virtual bool Restart() = 0;
       virtual bool Step() = 0;

@@ -330,8 +330,8 @@ bool pkgFixBroken(pkgDepCache &Cache)
 
 static pkgDepCache::AutoMarkFlag replacingPackageMarkedAuto(
    pkgDepCache &Cache,
-   const pkgCache::PkgIterator &obsoleted_package,
-   const pkgCache::PkgIterator &replacing_package)
+   pkgCache::PkgIterator obsoleted_package,
+   pkgCache::PkgIterator replacing_package)
 {
    std::string apt_inheritance_value = _config->Find("APT::Get::Obsoletes::AptMarkInheritanceAuto", "all");
 
@@ -572,8 +572,8 @@ bool pkgMinimizeUpgrade(pkgDepCache &Cache)
 
 static bool find_all_required_dependencies(
    pkgDepCache &Cache,
-   const pkgCache::PkgIterator &pkg_iter,
-   std::set<const char*> &kept_packages,
+   pkgCache::PkgIterator pkg_iter,
+   std::set<char*> kept_packages,
    std::map<const char*, std::set<pkgCache::PkgIterator> > &unresolved_virtual_dependencies,
    const std::map<const char*, std::set<pkgCache::PrvIterator> > &virtual_provides_map)
 {
@@ -659,7 +659,7 @@ static bool find_all_required_dependencies(
    return true;
 }
 
-static bool find_all_kept_packages(pkgDepCache &Cache, std::set<const char*> &kept_packages)
+static bool find_all_kept_packages(pkgDepCache &Cache, std::set<char*> kept_packages)
 {
    bool debug_virtuals = _config->FindB("Debug::pkgAutoremove::resolveVirtuals", false);
 

@@ -135,7 +135,7 @@ bool OpProgress::CheckChange(float Interval)
 // OpTextProgress::OpTextProgress - Constructor				/*{{{*/
 // ---------------------------------------------------------------------
 /* */
-OpTextProgress::OpTextProgress(const Configuration &Config) : 
+OpTextProgress::OpTextProgress(Configuration Config) : 
                                NoUpdate(false), NoDisplay(false), LastLen(0) 
 {
    if (Config.FindI("quiet",0) >= 1)

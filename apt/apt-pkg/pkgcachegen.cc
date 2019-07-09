@@ -523,7 +523,7 @@ bool pkgCacheGenerator::ListParser::NewProvides(pkgCache::VerIterator Ver,
 /* This is used to select which file is to be associated with all newly
    added versions. The caller is responsible for setting the IMS fields. */
 bool pkgCacheGenerator::SelectFile(string File, string Site,
-				   const pkgIndexFile &Index,
+				   pkgIndexFile Index,
 				   unsigned long Flags)
 {
    // Get some space for the structure

@@ -61,8 +61,8 @@ class pkgCache::PkgIterator
    inline bool end() const {return Owner == 0 || Pkg == Owner->PkgP?true:false;};
 
    // Comparison
-   inline bool operator ==(const PkgIterator &B) const {return Pkg == B.Pkg;};
-   inline bool operator !=(const PkgIterator &B) const {return Pkg != B.Pkg;};
+   inline bool operator ==(PkgIterator B) const {return Pkg == B.Pkg;};
+   inline bool operator !=(PkgIterator B) const {return Pkg != B.Pkg;};
 			   
    // Accessors
    inline Package *operator ->() {return Pkg;};
@@ -107,12 +107,12 @@ class pkgCache::VerIterator
    void operator ++(int) {if (Ver != Owner->VerP) Ver = Owner->VerP + Ver->NextVer;};
    inline void operator ++() {operator ++(0);};
    inline bool end() const {return Ver == Owner->VerP?true:false;};
-   inline void operator =(const VerIterator &B) {Ver = B.Ver; Owner = B.Owner;};
+   inline void operator =(VerIterator B) {Ver = B.Ver; Owner = B.Owner;};
    
    // Comparison
-   inline bool operator ==(const VerIterator &B) const {return Ver == B.Ver;};
-   inline bool operator !=(const VerIterator &B) const {return Ver != B.Ver;};
-   int CompareVer(const VerIterator &B) const;
+   inline bool operator ==(VerIterator B) const {return Ver == B.Ver;};
+   inline bool operator !=(VerIterator B) const {return Ver != B.Ver;};
+   int CompareVer(VerIterator B) const;
    
    // Accessors
    inline Version *operator ->() {return Ver;};
@@ -165,8 +165,8 @@ class pkgCache::DepIterator
    inline bool end() const {return Owner == 0 || Dep == Owner->DepP?true:false;};
    
    // Comparison
-   inline bool operator ==(const DepIterator &B) const {return Dep == B.Dep;};
-   inline bool operator !=(const DepIterator &B) const {return Dep != B.Dep;};
+   inline bool operator ==(DepIterator B) const {return Dep == B.Dep;};
+   inline bool operator !=(DepIterator B) const {return Dep != B.Dep;};
 
    // Accessors
    inline Dependency *operator ->() {return Dep;};
@@ -237,8 +237,8 @@ class pkgCache::PrvIterator
    inline bool end() const {return Prv == Owner->ProvideP?true:false;};
    
    // Comparison
-   inline bool operator ==(const PrvIterator &B) const {return Prv == B.Prv;};
-   inline bool operator !=(const PrvIterator &B) const {return Prv != B.Prv;};
+   inline bool operator ==(PrvIterator B) const {return Prv == B.Prv;};
+   inline bool operator !=(PrvIterator B) const {return Prv != B.Prv;};
 
    // Accessors
    inline Provides *operator ->() {return Prv;};
@@ -286,8 +286,8 @@ class pkgCache::PkgFileIterator
    inline bool end() const {return File == Owner->PkgFileP?true:false;};
 
    // Comparison
-   inline bool operator ==(const PkgFileIterator &B) const {return File == B.File;};
-   inline bool operator !=(const PkgFileIterator &B) const {return File != B.File;};
+   inline bool operator ==(PkgFileIterator B) const {return File == B.File;};
+   inline bool operator !=(PkgFileIterator B) const {return File != B.File;};
 			   
    // Accessors
    inline PackageFile *operator ->() {return File;};
@@ -332,8 +332,8 @@ class pkgCache::VerFileIterator
    inline bool end() const {return FileP == Owner->VerFileP?true:false;};
 
    // Comparison
-   inline bool operator ==(const VerFileIterator &B) const {return FileP == B.FileP;};
-   inline bool operator !=(const VerFileIterator &B) const {return FileP != B.FileP;};
+   inline bool operator ==(VerFileIterator B) const {return FileP == B.FileP;};
+   inline bool operator !=(VerFileIterator B) const {return FileP != B.FileP;};
 			   
    // Accessors
    inline VerFile *operator ->() {return FileP;};

@@ -238,7 +238,7 @@ string SHA1SumValue::Value() const
 // SHA1SumValue::operator == - Comparator                               /*{{{*/
 // ---------------------------------------------------------------------
 /* Call memcmp on the buffer */
-bool SHA1SumValue::operator == (const SHA1SumValue & rhs) const
+bool SHA1SumValue::operator == (SHA1SumValue  rhs) const
 {
    return memcmp(Sum,rhs.Sum,sizeof(Sum)) == 0;
 }

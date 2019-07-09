@@ -881,7 +881,7 @@ class bestVersionOrder
    public:
       bestVersionOrder(pkgDepCache &Cache, pkgProblemResolver &Fix)
 	 : Cache_(Cache), Fix_(Fix) { }
-      bool operator() (const pkgCache::VerIterator &a, const pkgCache::VerIterator &b)
+      bool operator() (pkgCache::VerIterator a, pkgCache::VerIterator b)
       {
 	 // CmpVersion sorts ascending
 	 int cmp = Cache_.VS().CmpVersion(a.VerStr(), b.VerStr());
@@ -901,7 +901,7 @@ class bestVersionOrder
 };
 
 static void __attribute__((unused))
-printVerList(const char *msg, const std::list<pkgCache::VerIterator> &list)
+printVerList(const char *msg, std::list<pkgCache::VerIterator> list)
 {
    std::list<pkgCache::VerIterator>::const_iterator I = list.begin();
    for ( ; I != list.end(); ++I)
@@ -911,7 +911,7 @@ printVerList(const char *msg, const std::list<pkgCache::VerIterator> &list)
       else
 	 fprintf(stderr, ", ");
       
-      const pkgCache::VerIterator &Ver = *I;
+      pkgCache::VerIterator Ver = *I;
       fprintf(stderr, "%s#%s", Ver.ParentPkg().Name(), Ver.VerStr());
    }
    fprintf(stderr, "\n");
@@ -954,7 +954,7 @@ bool TryToChangeVer(pkgCache::PkgIterator &Pkg,pkgDepCache &Cache,
    std::list<pkgCache::VerIterator>::const_iterator I = found.begin();
    for ( ; I != found.end(); ++I)
    {
-      const pkgCache::VerIterator &V = *I;
+      pkgCache::VerIterator V = *I;
       if (V.ParentPkg().CurrentVer() == V)
       {
 	 Ver = V;
