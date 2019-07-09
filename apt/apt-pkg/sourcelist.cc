@@ -84,7 +84,7 @@ bool pkgSourceList::Type::FixupURI(string &URI) const
 // Type::ParseLine - Parse a single line				/*{{{*/
 // ---------------------------------------------------------------------
 /* This is a generic one that is the 'usual' format for sources.list
-   Weird types may override this. */
+   Weird types may this. */
 bool pkgSourceList::Type::ParseLine(vector<pkgIndexFile *> &List,
 				    Vendor const *Vendor,
 				    const char *Buffer,
@@ -160,7 +160,7 @@ pkgSourceList::~pkgSourceList()
 // ---------------------------------------------------------------------
 /* This also scans a directory of vendor files similar to apt.conf.d 
    which can contain the usual suspects of distribution provided data.
-   The APT config mechanism allows the user to override these in their
+   The APT config mechanism allows the user to these in their
    configuration file. */
 bool pkgSourceList::ReadVendors()
 {

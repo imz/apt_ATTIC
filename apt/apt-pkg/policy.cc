@@ -12,7 +12,7 @@
    1000 -> inf = Downgradeable priorities
    1000        = The 'no downgrade' pseduo-status file
    100 -> 1000 = Standard priorities
-   990         = Config file override package files
+   990         = Config file package files
    989         = Start for preference auto-priorities
    500         = Default package files
    100         = The status file
@@ -181,7 +181,7 @@ pkgCache::VerIterator pkgPolicy::GetCandidateVer(pkgCache::PkgIterator Pkg)
 /* For performance we have 3 tables, the default table, the main cache
    table (hashed to the cache). A blank package name indicates the pin
    belongs to the default table. Order of insertion matters here, the
-   earlier defaults override later ones. */
+   earlier defaults later ones. */
 void pkgPolicy::CreatePin(pkgVersionMatch::MatchType Type,string Name,
 			  string Data,signed short Priority)
 {

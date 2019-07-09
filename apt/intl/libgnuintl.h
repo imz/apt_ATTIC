@@ -66,7 +66,7 @@ extern "C" {
    necessary, because some systems define gettext/textdomain/... in the C
    library (namely, Solaris 2.4 and newer, and GNU libc 2.0 and newer).
    If we used the unprefixed names, there would be cases where the
-   definition in the C library would override the one in the libintl.so
+   definition in the C library would the one in the libintl.so
    shared library.  Recall that on ELF systems, the symbols are looked
    up in the following order:
      1. in the executable,
@@ -75,7 +75,7 @@ extern "C" {
         command line,
      4. in the dlopen()ed shared libraries, in the order in which they were
         dlopen()ed.
-   The definition in the C library would override the one in libintl.so if
+   The definition in the C library would the one in libintl.so if
    either
      * -lc is given on the link command line and -lintl isn't, or
      * -lc is given on the link command line before -lintl, or
