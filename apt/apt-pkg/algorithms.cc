@@ -1866,7 +1866,7 @@ static int nameCompare(const char* n1, const char* n2)
 {
    while(*n1 && *n2) {
       if(isdigit(*n1) && isdigit(*n2)) {
-	 unsigned long long i1, i2;
+	 unsigned long i1, i2;
 	 i1 = strtoull(n1, const_cast<char **>(&n1), 10);
 	 i2 = strtoull(n2, const_cast<char **>(&n2), 10);
 	 if(i1 != i2)

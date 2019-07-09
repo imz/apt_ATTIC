@@ -198,7 +198,7 @@ struct pkgCache::Header
    map_ptrloc StringList;            // struct StringItem
    map_ptrloc VerSysName;            // StringTable
    map_ptrloc Architecture;          // StringTable
-   unsigned long long MaxVerFileSize;
+   unsigned long MaxVerFileSize;
 
    /* Allocation pools, there should be one of these for each structure
       excluding the header */
@@ -245,7 +245,7 @@ struct pkgCache::PackageFile
    map_ptrloc Architecture;    // Stringtable
    map_ptrloc Site;            // Stringtable
    map_ptrloc IndexType;       // Stringtable
-   unsigned long long Size;            
+   unsigned long Size;            
    unsigned long Flags;
    
    // Linked list
@@ -277,9 +277,9 @@ struct pkgCache::Version
    
    /** \brief archive size for this version
        For Debian this is the size of the .deb file. */
-   unsigned long long Size;      // These are the .deb size
+   unsigned long Size;      // These are the .deb size
    /** \brief uncompressed size for this version */
-   unsigned long long InstalledSize;
+   unsigned long InstalledSize;
 
    unsigned int Hash;
    unsigned int ID;

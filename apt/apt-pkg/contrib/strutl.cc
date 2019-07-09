@@ -811,7 +811,7 @@ bool StrToNum(const char *Str,unsigned long &Res,unsigned Len,unsigned Base)
    return true;
 }
 
-bool StrToNum(const char *Str,unsigned long long &Res,unsigned Len,unsigned Base)
+bool StrToNum(const char *Str,unsigned long &Res,unsigned Len,unsigned Base)
 {
    char S[30];
    if (Len >= sizeof(S))

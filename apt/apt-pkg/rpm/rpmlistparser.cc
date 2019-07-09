@@ -263,7 +263,7 @@ bool rpmListParser::NewVersion(pkgCache::VerIterator &Ver)
    
    // Unpacked Size (in kbytes)
    headerGetEntry(header, RPMTAG_SIZE, &type, (void**)&num, &count);
-   Ver->InstalledSize = (unsigned long long)num[0];
+   Ver->InstalledSize = (unsigned long)num[0];
      
    if (ParseDepends(Ver,pkgCache::Dep::Depends) == false)
        return false;
@@ -761,7 +761,7 @@ bool rpmListParser::LoadReleaseInfo(pkgCache::PkgFileIterator &FileI,
 }
                                                                         /*}}}*/
 
-unsigned long long rpmListParser::Size() 
+unsigned long rpmListParser::Size() 
 {
    uint32_t *size;
    rpm_tagtype_t type;

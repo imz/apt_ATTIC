@@ -86,7 +86,7 @@ struct ServerState
    char Code[MAXLEN];
    
    // These are some statistics from the last parsed header lines
-   unsigned long long Size;
+   unsigned long Size;
    signed long long StartPos;
    time_t Date;
    bool HaveContent;
