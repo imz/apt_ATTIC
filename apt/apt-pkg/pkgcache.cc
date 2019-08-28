@@ -166,7 +166,7 @@ bool pkgCache::ReMap()
 /* This is used to generate the hash entries for the HashTable. With my
    package list from bo this function gets 94% table usage on a 512 item
    table (480 used items) */
-unsigned long pkgCache::sHash(const string &Str) const
+unsigned long pkgCache::sHash(string Str) const
 {
    unsigned long Hash = 0;
    for (string::const_iterator I = Str.begin(); I != Str.end(); I++)
@@ -187,7 +187,7 @@ unsigned long pkgCache::sHash(const char *Str) const
 // Cache::FindPkg - Locate a package by name				/*{{{*/
 // ---------------------------------------------------------------------
 /* Returns 0 on error, pointer to the package otherwise */
-pkgCache::PkgIterator pkgCache::FindPkg(const string &Name)
+pkgCache::PkgIterator pkgCache::FindPkg(string Name)
 {
    return PkgIterator(*this,FindPackage(Name.c_str()));
 }
@@ -487,7 +487,7 @@ void pkgCache::DepIterator::GlobOr(DepIterator &Start,DepIterator &End)
 // ---------------------------------------------------------------------
 /* This just looks over the version list to see if B is listed before A. In
    most cases this will return in under 4 checks, ver lists are short. */
-int pkgCache::VerIterator::CompareVer(const VerIterator &B) const
+int pkgCache::VerIterator::CompareVer(VerIterator B) const
 {
    // Check if they are equal
    if (*this == B)

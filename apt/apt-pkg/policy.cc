@@ -182,8 +182,8 @@ pkgCache::VerIterator pkgPolicy::GetCandidateVer(pkgCache::PkgIterator Pkg)
    table (hashed to the cache). A blank package name indicates the pin
    belongs to the default table. Order of insertion matters here, the
    earlier defaults override later ones. */
-void pkgPolicy::CreatePin(pkgVersionMatch::MatchType Type, const string &Name,
-			  const string &Data,signed short Priority)
+void pkgPolicy::CreatePin(pkgVersionMatch::MatchType Type, string Name,
+			  string Data,signed short Priority)
 {
    Pin *P = 0;
    
@@ -221,7 +221,7 @@ void pkgPolicy::CreatePin(pkgVersionMatch::MatchType Type, const string &Name,
 /* */
 pkgCache::VerIterator pkgPolicy::GetMatch(pkgCache::PkgIterator Pkg)
 {
-   const Pin &PPkg = Pins[Pkg->ID];
+   Pin PPkg = Pins[Pkg->ID];
    if (PPkg.Type != pkgVersionMatch::None)
    {
       // CNC:2004-05-29 - Make negative pins on individual packages
@@ -264,7 +264,7 @@ signed short pkgPolicy::GetPriority(pkgCache::PkgIterator const &Pkg)
 // ---------------------------------------------------------------------
 /* Evaluate the package pins and the default list to deteremine what the
    best package is. This is a hacked version of GetCandidateVer(). */
-signed short pkgPolicy::GetPkgPriority(const pkgCache::PkgIterator &Pkg)
+signed short pkgPolicy::GetPkgPriority(pkgCache::PkgIterator Pkg)
 {
    // Look for a package pin and evaluate it.
    signed Max = GetPriority(Pkg);

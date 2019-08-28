@@ -72,17 +72,17 @@ class RPMPackageData
 
    public:
 
-   inline pkgCache::State::VerPriority VerPriority(const string &Package) 
+   inline pkgCache::State::VerPriority VerPriority(string Package) 
    {
       if (Priorities.find(Package) != Priorities.end())
 	 return Priorities[Package];
       return pkgCache::State::Optional;
    };
-   inline pkgCache::Flag::PkgFlags PkgFlags(const string &Package) 
+   inline pkgCache::Flag::PkgFlags PkgFlags(string Package) 
    	{return Flags[Package];};
 
    bool HoldPackage(const char *name);
-   bool IgnorePackage(const string &Name)
+   bool IgnorePackage(string Name)
    	{return IgnorePackages.find(Name) != IgnorePackages.end();};
 
    bool IgnoreDep(pkgVersioningSystem &VS,pkgCache::DepIterator &Dep);
@@ -113,21 +113,21 @@ class RPMPackageData
    }
    void InitMinArchScore();
 
-   bool IsCompatArch(const string &Arch);
+   bool IsCompatArch(string Arch);
    bool IsMultilibSys() { return MultilibSys; };
 
-   void SetDupPackage(const string &Name)
+   void SetDupPackage(string Name)
    	{DuplicatedPackages[Name] = 1;};
-   bool IsDupPackage(const string &Name);
+   bool IsDupPackage(string Name);
 
    static RPMPackageData *Singleton();
 
-   void SetVersion(const string &ID, unsigned long Offset,
-		   const pkgCache::VerIterator &Version)
+   void SetVersion(string ID, unsigned long Offset,
+		   pkgCache::VerIterator Version)
    {
       VerMap[Offset][ID] = Version;
    };
-   const pkgCache::VerIterator *GetVersion(const string &ID, unsigned long Offset)
+   const pkgCache::VerIterator *GetVersion(string ID, unsigned long Offset)
    {
        VerMapType::const_iterator I1 = VerMap.find(Offset);
        if (I1 != VerMap.end()) {

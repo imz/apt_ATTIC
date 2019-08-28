@@ -69,15 +69,15 @@ class pkgPolicy : public pkgDepCache::Policy
    public:
 
    // Things for manipulating pins
-   void CreatePin(pkgVersionMatch::MatchType Type,const string &Pkg,
-		  const string &Data,signed short Priority);
+   void CreatePin(pkgVersionMatch::MatchType Type,string Pkg,
+		  string Data,signed short Priority);
    inline signed short GetPriority(pkgCache::PkgFileIterator const &File) 
        {return PFPriority[File->ID];};
    signed short GetPriority(pkgCache::PkgIterator const &Pkg);
    pkgCache::VerIterator GetMatch(pkgCache::PkgIterator Pkg);
 
    // CNC:2003-03-06
-   virtual signed short GetPkgPriority(const pkgCache::PkgIterator &Pkg) override;
+   virtual signed short GetPkgPriority(pkgCache::PkgIterator Pkg) override;
 
    // Things for the cache interface.
    virtual pkgCache::VerIterator GetCandidateVer(pkgCache::PkgIterator Pkg) override;

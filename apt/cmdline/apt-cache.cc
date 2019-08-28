@@ -501,7 +501,7 @@ bool DumpAvail(CommandLine &Cmd)
 	 if ((*J)->File + Cache.PkgFileP != File)
 	    break;
 	 
-	 const pkgCache::VerFile &VF = **J;
+	 pkgCache::VerFile VF = **J;
 
 	 // Read the record and then write it out again.
 	 unsigned long Jitter = VF.Offset - Pos;

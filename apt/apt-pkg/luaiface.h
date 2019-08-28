@@ -54,17 +54,17 @@ class Lua {
    public:
 
    void RunInteractive(const char *PlaceHint=NULL);
-   void RunInteractive(const string &PlaceHint)
+   void RunInteractive(string PlaceHint)
 	 { RunInteractive(PlaceHint.c_str()); };
 
    //or all of this RunScript should be void?
-   bool RunScript(const string &Script, const string &ChunkCacheKey="")
+   bool RunScript(string Script, string ChunkCacheKey="")
 	 { return RunScript(Script.c_str(), ChunkCacheKey.empty() ?
 				      NULL : ChunkCacheKey.c_str()); };
    bool RunScript(const char *Script, const char *ChunkCacheKey=NULL);
    bool RunScripts(const char *ConfListKey, bool CacheChunks=false);
    bool HasScripts(const char *ConfListKey);
-   void ResetScript(const string &ChunkCacheKey)
+   void ResetScript(string ChunkCacheKey)
 	 { ResetScript(ChunkCacheKey.c_str()); };
    void ResetScript(const char *ChunkCacheKey);
 
@@ -73,7 +73,7 @@ class Lua {
    void SetGlobal(const char *Name, bool Value);
    void SetGlobal(const char *Name, double Value);
    void SetGlobal(const char *Name, void *Value);
-   void SetGlobal(const char *Name, const string &Value)
+   void SetGlobal(const char *Name, string Value)
 	 { SetGlobal(Name, Value.c_str()); };
    void SetGlobal(const char *Name, int Value)
 	 { SetGlobal(Name, (double)Value); };
@@ -82,7 +82,7 @@ class Lua {
    void SetGlobal(const char *Name, pkgCache::Package *Value);
    void SetGlobal(const char *Name, vector<const char *> &Value,
 		  int Total=-1);
-   void SetGlobal(const char *Name, const std::vector<apt_item> &Value, int Total = -1);
+   void SetGlobal(const char *Name, std::vector<apt_item> Value, int Total = -1);
    void SetGlobal(const char *Name, vector<string> &Value,
 		  int Total=-1);
    void SetGlobal(const char *Name, vector<pkgCache::Package*> &Value,

@@ -342,7 +342,7 @@ bool pkgDepCache::CheckDep(DepIterator Dep,int Type,PkgIterator &Res)
 // DepCache::AddSizes - Add the packages sizes to the counters		/*{{{*/
 // ---------------------------------------------------------------------
 /* Call with Mult = -1 to preform the inverse opration */
-void pkgDepCache::AddSizes(const PkgIterator &Pkg,signed long Mult)
+void pkgDepCache::AddSizes(PkgIterator Pkg,signed long Mult)
 {
    StateCache &P = PkgState[Pkg->ID];
    
@@ -396,7 +396,7 @@ void pkgDepCache::AddSizes(const PkgIterator &Pkg,signed long Mult)
    calld Remove/Add itself. Remember, dependencies can be circular so
    while processing a dep for Pkg it is possible that Add/Remove
    will be called on Pkg */
-void pkgDepCache::AddStates(const PkgIterator &Pkg,int Add)
+void pkgDepCache::AddStates(PkgIterator Pkg,int Add)
 {
    StateCache &State = PkgState[Pkg->ID];
    
@@ -766,7 +766,7 @@ void pkgDepCache::MarkDelete(PkgIterator const &Pkg, bool rPurge)
    AddSizes(Pkg);
 }
 
-void pkgDepCache::MarkAuto(const PkgIterator &Pkg, pkgDepCache::AutoMarkFlag AutoFlag)
+void pkgDepCache::MarkAuto(PkgIterator Pkg, pkgDepCache::AutoMarkFlag AutoFlag)
 {
    StateCache &state = PkgState[Pkg->ID];
 
@@ -786,7 +786,7 @@ void pkgDepCache::MarkAuto(const PkgIterator &Pkg, pkgDepCache::AutoMarkFlag Aut
    }
 }
 
-pkgDepCache::AutoMarkFlag pkgDepCache::getMarkAuto(const PkgIterator &Pkg, bool installing_behaves_as_installed, pkgDepCache::AutoMarkFlag value_if_package_not_installed) const
+pkgDepCache::AutoMarkFlag pkgDepCache::getMarkAuto(PkgIterator Pkg, bool installing_behaves_as_installed, pkgDepCache::AutoMarkFlag value_if_package_not_installed) const
 {
    if ((!installing_behaves_as_installed) || (PkgState[Pkg->ID].Mode != pkgDepCache::ModeInstall))
    {

@@ -169,10 +169,10 @@ class pkgDepCache : protected pkgCache::Namespace
    void Update(PkgIterator const &P);
    
    // Count manipulators
-   void AddSizes(const PkgIterator &Pkg,signed long Mult = 1);
-   inline void RemoveSizes(const PkgIterator &Pkg) {AddSizes(Pkg,-1);};
-   void AddStates(const PkgIterator &Pkg,int Add = 1);
-   inline void RemoveStates(const PkgIterator &Pkg) {AddStates(Pkg,-1);};
+   void AddSizes(PkgIterator Pkg,signed long Mult = 1);
+   inline void RemoveSizes(PkgIterator Pkg) {AddSizes(Pkg,-1);};
+   void AddStates(PkgIterator Pkg,int Add = 1);
+   inline void RemoveStates(PkgIterator Pkg) {AddStates(Pkg,-1);};
    
    public:
 
@@ -205,9 +205,9 @@ class pkgDepCache : protected pkgCache::Namespace
    void MarkDelete(PkgIterator const &Pkg,bool Purge = false);
 
    /** Set the "is automatically installed" flag of Pkg. */
-   void MarkAuto(const PkgIterator &Pkg, AutoMarkFlag AutoFlag);
+   void MarkAuto(PkgIterator Pkg, AutoMarkFlag AutoFlag);
 
-   AutoMarkFlag getMarkAuto(const PkgIterator &Pkg, bool installing_behaves_as_installed = true, AutoMarkFlag value_if_package_not_installed = AutoMarkFlag::Auto) const;
+   AutoMarkFlag getMarkAuto(PkgIterator Pkg, bool installing_behaves_as_installed = true, AutoMarkFlag value_if_package_not_installed = AutoMarkFlag::Auto) const;
 
    // shallow mark; ret: -1 err, 0 already marked, 1 just marked
    int MarkInstall0(PkgIterator const &Pkg);
@@ -293,7 +293,7 @@ class pkgDepCache::State
 	 delete[] PkgIgnore;
 	 Copy(Other);
       };
-   State(const State &Other)
+   State(State Other)
       { Copy(Other); };
    State(pkgDepCache *Dep=NULL)
 	 : Dep(0), PkgState(0), DepState(0), PkgIgnore(0)

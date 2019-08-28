@@ -24,7 +24,7 @@ class Argv
    ~Argv();
 
    bool add(const char *arg);
-   bool add(const string &arg) { return add( arg.c_str()); }
+   bool add(string arg) { return add( arg.c_str()); }
    bool resize();
    int getSize() { return size; }
    operator char**() { return args; }
@@ -51,7 +51,7 @@ class RsyncMethod : public pkgAcqMethod
 		 bool initProxy();
 
 		public:
-		 RsyncConn(URI u, const string &_proxy = ""): srv(u), proxy(_proxy) {}
+		 RsyncConn(URI u, string _proxy = ""): srv(u), proxy(_proxy) {}
 		 virtual ~RsyncConn() {}
 
 		 virtual bool Get(pkgAcqMethod *Owner, FetchResult &FRes, const char *From, const char *To) = 0;
@@ -73,7 +73,7 @@ class RsyncMethod : public pkgAcqMethod
 			{ argv.add("-vvvv"); };
 
 		public:
-		 RsyncConnExec(URI u, const string &_proxy, const string &prog);
+		 RsyncConnExec(URI u, string _proxy, string prog);
 		 virtual ~RsyncConnExec();
 
 		 virtual bool Get(pkgAcqMethod *Owner, FetchResult &FRes, const char *From, const char *To) override;
@@ -87,7 +87,7 @@ class RsyncMethod : public pkgAcqMethod
 			{ argv.add("--apt-support"); };
 
 		public:
-		 RsyncConnExecExt(URI u, const string &_proxy, const string &prog):
+		 RsyncConnExecExt(URI u, string _proxy, string prog):
 			RsyncConnExec(u, _proxy, prog) {};
 	  };
 
@@ -102,7 +102,7 @@ class RsyncMethod : public pkgAcqMethod
 
   protected:
    virtual bool Fetch(FetchItem *Itm) override;
-   virtual bool Configuration(const string &Message) override;
+   virtual bool Configuration(string Message) override;
 
    void Start(FetchResult &FRes)
 	  { URIStart(FRes); }

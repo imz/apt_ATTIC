@@ -53,12 +53,12 @@
 
 namespace {
 
-uint32_t collect_autoinstalled_flag(pkgDepCache &Cache, const pkgCache::PkgIterator &Pkg)
+uint32_t collect_autoinstalled_flag(pkgDepCache &Cache, pkgCache::PkgIterator Pkg)
 {
    return (Cache.getMarkAuto(Pkg) == pkgDepCache::AutoMarkFlag::Auto) ? 1 : 0;
 }
 
-std::string rpm_name_conversion(const pkgCache::PkgIterator &Pkg)
+std::string rpm_name_conversion(pkgCache::PkgIterator Pkg)
 {
    string Name = Pkg.Name();
    string::size_type loc;
@@ -106,7 +106,7 @@ pkgRPMPM::~pkgRPMPM()
 // RPMPM::Install - Install a package					/*{{{*/
 // ---------------------------------------------------------------------
 /* Add an install operation to the sequence list */
-bool pkgRPMPM::Install(PkgIterator Pkg, const string &File)
+bool pkgRPMPM::Install(PkgIterator Pkg, string File)
 {
    if (File.empty() == true || Pkg.end() == true)
       return _error->Error(_("Internal Error, No file name for %s"),Pkg.Name());
@@ -420,7 +420,7 @@ pkgRPMExtPM::~pkgRPMExtPM()
 }
 									/*}}}*/
 
-bool pkgRPMExtPM::ExecRPM(Item::RPMOps op, const std::vector<apt_item> &files)
+bool pkgRPMExtPM::ExecRPM(Item::RPMOps op, std::vector<apt_item> files)
 {
    const char *Args[10000];
    const char *operation;
@@ -685,9 +685,9 @@ bool pkgRPMExtPM::ExecRPM(Item::RPMOps op, const std::vector<apt_item> &files)
    return true;
 }
 
-bool pkgRPMExtPM::Process(const std::vector<apt_item> &install,
-		       const std::vector<apt_item> &upgrade,
-		       const std::vector<apt_item> &uninstall)
+bool pkgRPMExtPM::Process(std::vector<apt_item> install,
+		       std::vector<apt_item> upgrade,
+		       std::vector<apt_item> uninstall)
 {
    if (uninstall.empty() == false)
        ExecRPM(Item::RPMErase, uninstall);
@@ -713,7 +713,7 @@ pkgRPMLibPM::~pkgRPMLibPM()
 }
 									/*}}}*/
 
-bool pkgRPMLibPM::AddToTransaction(Item::RPMOps op, const std::vector<apt_item> &files)
+bool pkgRPMLibPM::AddToTransaction(Item::RPMOps op, std::vector<apt_item> files)
 {
    int rc;
    FD_t fd;
@@ -827,9 +827,9 @@ bool pkgRPMLibPM::AddToTransaction(Item::RPMOps op, const std::vector<apt_item> 
    return true;
 }
 
-bool pkgRPMLibPM::Process(const std::vector<apt_item> &install,
-			  const std::vector<apt_item> &upgrade,
-			  const std::vector<apt_item> &uninstall)
+bool pkgRPMLibPM::Process(std::vector<apt_item> install,
+			  std::vector<apt_item> upgrade,
+			  std::vector<apt_item> uninstall)
 {
    int rc = 0;
    bool Success = false;

@@ -237,7 +237,7 @@ void pkgAcqMethod::URIDone(FetchResult &Res, FetchResult *Alt)
 // ---------------------------------------------------------------------
 /* This sends a 403 Media Failure message to the APT and waits for it
    to be ackd */
-bool pkgAcqMethod::MediaFail(const string &Required, const string &Drive)
+bool pkgAcqMethod::MediaFail(string Required, string Drive)
 {
    char S[1024];
    snprintf(S,sizeof(S),"403 Media Failure\nMedia: %s\nDrive: %s\n\n",
@@ -290,7 +290,7 @@ bool pkgAcqMethod::MediaFail(const string &Required, const string &Drive)
 // ---------------------------------------------------------------------
 /* This sends a 404 Authenticate message to the APT and waits for it
    to be ackd */
-bool pkgAcqMethod::NeedAuth(const string &Description,string &User,string &Pass)
+bool pkgAcqMethod::NeedAuth(string Description,string &User,string &Pass)
 {
    char S[1024];
    snprintf(S,sizeof(S),"404 Authenticate\nDescription: %s\n\n",
@@ -350,7 +350,7 @@ bool pkgAcqMethod::NeedAuth(const string &Description,string &User,string &Pass)
 // ---------------------------------------------------------------------
 /* This parses each configuration entry and puts it into the _config 
    Configuration class. */
-bool pkgAcqMethod::Configuration(const string &Message)
+bool pkgAcqMethod::Configuration(string Message)
 {
    ::Configuration &Cnf = *_config;
    
@@ -553,7 +553,7 @@ void pkgAcqMethod::Warning(const char *Format,...)
 // ---------------------------------------------------------------------
 /* This method sends the redirect message and also manipulates the queue
    to keep the pipeline synchronized. */
-void pkgAcqMethod::Redirect(const string &NewURI)
+void pkgAcqMethod::Redirect(string NewURI)
 {
    string CurrentURI = "<UNKNOWN>";
    if (Queue != 0)

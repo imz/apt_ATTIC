@@ -53,11 +53,11 @@ class CircleBuf
    Hashes *Hash;
    
    // Read data in
-   bool Read(const std::unique_ptr<MethodFd> &Fd);
-   bool Read(const string &Data);
+   bool Read(std::unique_ptr<MethodFd> Fd);
+   bool Read(string Data);
    
    // Write data out
-   bool Write(const std::unique_ptr<MethodFd> &Fd);
+   bool Write(std::unique_ptr<MethodFd> Fd);
    bool WriteTillEl(string &Data,bool Single = false);
    
    // Control the write limit
@@ -106,7 +106,7 @@ struct ServerState
    std::unique_ptr<MethodFd> ServerFd;
    URI ServerName;
   
-   bool HeaderLine(const string &Line);
+   bool HeaderLine(string Line);
    bool Comp(URI Other) {return Other.Host == ServerName.Host && Other.Port == ServerName.Port;};
    void Reset() {Major = 0; Minor = 0; Result = 0; Size = 0; StartPos = 0;
                  Encoding = Closes; time(&Date); ServerFd.reset();
@@ -137,7 +137,7 @@ class HttpMethod : public pkgAcqMethod
    int DealWithHeaders(FetchResult &Res,ServerState *Srv);
 
    virtual bool Fetch(FetchItem *) override;
-   virtual bool Configuration(const string &Message) override;
+   virtual bool Configuration(string Message) override;
    
    // In the event of a fatal signal this file will be closed and timestamped.
    static string FailFile;
