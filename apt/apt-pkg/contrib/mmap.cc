@@ -388,10 +388,10 @@ bool DynamicMMap::Grow(unsigned long long size)
          return false;
 
       Base = tmp_base;
-
-      /* Set new memory to 0 */
-      memset((char*)Base + WorkSpace, 0, newSize - WorkSpace);
    }
+
+   /* Set new memory to 0 */
+   memset((char*)Base + WorkSpace, 0, newSize - WorkSpace);
 
    Pools = (Pool*) Base + poolOffset;
    WorkSpace = newSize;
