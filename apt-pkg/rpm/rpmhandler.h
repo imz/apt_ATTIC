@@ -66,7 +66,6 @@ class RPMHandler
    virtual bool OrderedOffset() const {return true;}
    inline off_t Size() const {return iSize;}
    virtual bool IsDatabase() const {return false;}
-   virtual Header GetHeader() const = 0;
 
    virtual string FileName() const = 0;
    virtual string Directory() const = 0;
@@ -109,7 +108,6 @@ class RPMHdrHandler : public RPMHandler
 
    public:
 
-   virtual Header GetHeader() const {return HeaderP;}
    virtual string FileName() const {return "";}
    virtual string Directory() const {return "";}
    virtual off_t FileSize() const {return 1;}
