@@ -66,7 +66,16 @@ MMap::~MMap()
 /* */
 bool MMap::Map(FileFd &Fd)
 {
-   iSize = Fd.Size();
+   {
+      auto const EndOfFile = Fd.Size();
+      /* We don't check for negative values,
+         since we rely on Fd::Size() being unsigned.
+      */
+      if (EndOfFile > SIZE_MAX)
+         return _error->Error(_("File of %ju bytes is too large for mmap(2)"),
+                              static_cast<uintmax_t>(EndOfFile));
+      iSize = EndOfFile;
+   }
 
    // Set the permissions.
    int Prot = PROT_READ;
@@ -82,7 +91,7 @@ bool MMap::Map(FileFd &Fd)
    // Map it.
    Base = mmap(0,iSize,Prot,Map,Fd.Fd(),0);
    if (Base == (void *)-1)
-      return _error->Errno("mmap",_("Couldn't make mmap of %lu bytes"),iSize);
+      return _error->Errno("mmap",_("Couldn't make mmap of %zu bytes"),iSize);
 
    return true;
 }
@@ -146,7 +155,7 @@ bool MMap::Sync(unsigned long const Start,unsigned long const Stop)
 /* */
 DynamicMMap::DynamicMMap(FileFd &F,
                          unsigned long const Flags,
-                         unsigned long const RequestedWorkSpace) :
+                         size_t const RequestedWorkSpace) :
    MMap(F,Flags | NoImmMap), /* NoImmMap to invoke MMap::Map() ourselves */
    Fd(&F),
    WorkSpace(RequestedWorkSpace)
@@ -176,22 +185,30 @@ DynamicMMap::DynamicMMap(FileFd &F,
       for new allocations and holding already allocated stuff.
    */
 
-   auto EndOfFile = Fd->Size();
-   if (EndOfFile > WorkSpace)
-      /* The already allocated and saved stuff exceeds the requested workspace,
-         so workspace must be increased.
-      */
-      WorkSpace = EndOfFile;
-   else if (EndOfFile < WorkSpace)
+   auto const EndOfFile = Fd->Size();
+
+   /* The backing file must be made at least as big as the requested workspace
+      that we are going to use in the course of work.
+   */
+   if (EndOfFile < WorkSpace)
    {
-      /* The backing file must be made at least as big as the workspace
-         that we are going to use in the course of work.
-      */
       if (!Fd->Truncate(WorkSpace))
          return;
    }
 
    Map(F); /* sets iSize to the size of the whole, possibly extended file */
+
+   /* Note that at this moment Map(F) has ensured the file size fits size_t.
+      (This note applies to the current size of the extended file as well as
+      the initial size EndOfFile.
+   */
+
+   /* WorkSpace must be made at least as big as the already allocated and saved
+      stuff in the file initially (EndOfFile). Now, we know it fits size_t.
+      (Here WorkSpace may be left unchanged if (EndOfFile < WorkSpace)
+      or increased to EndOfFile.)
+   */
+   WorkSpace = iSize;
 
    /* Now decrease iSize back to only the already allocated stuff
       (that which has been saved in the file before extension)
@@ -203,7 +220,7 @@ DynamicMMap::DynamicMMap(FileFd &F,
 // DynamicMMap::DynamicMMap - Constructor for a non-file backed map	/*{{{*/
 // ---------------------------------------------------------------------
 /* This is just a fancy malloc really.. */
-DynamicMMap::DynamicMMap(unsigned long const Flags,unsigned long const WorkSpace) :
+DynamicMMap::DynamicMMap(unsigned long const Flags,size_t const WorkSpace) :
              MMap(Flags | NoImmMap | UnMapped), Fd(0), WorkSpace(WorkSpace)
 {
    if (_error->PendingError() == true)
@@ -225,7 +242,7 @@ DynamicMMap::~DynamicMMap()
       return;
    }
 
-   unsigned long EndOfFile = iSize;
+   size_t const EndOfFile = iSize;
 
    /* Prepare for Close(): iSize determines the region to be munmap'ed and
       therefore needs to be set to the whole file-backed workspace.
