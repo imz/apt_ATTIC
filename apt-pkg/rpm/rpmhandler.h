@@ -53,6 +53,7 @@ class RPMHandler
    virtual string Arch() const = 0;
    virtual string Version() const = 0;
    virtual string EVRDB() const = 0;
+   virtual string Group() const = 0;
 
    RPMHandler() : iOffset(0), iSize(0) {}
    virtual ~RPMHandler() {}
@@ -80,6 +81,7 @@ class RPMHdrHandler : public RPMHandler
    virtual string Arch() const {return GetSTag(RPMTAG_ARCH);}
    virtual string Version() const {return GetSTag(RPMTAG_VERSION);}
    virtual string EVRDB() const;
+   virtual string Group() const {return GetSTag(RPMTAG_GROUP);}
 
    RPMHdrHandler() : RPMHandler(), HeaderP(0) {}
    virtual ~RPMHdrHandler() {}
