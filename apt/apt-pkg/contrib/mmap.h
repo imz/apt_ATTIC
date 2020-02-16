@@ -60,7 +60,6 @@ class MMap
                    UnMapped = (1<<3), Moveable = (1<<4)};
 
    // Simple accessors
-   inline operator void *() {return Base;};
    inline void *Data() {return Base;};
    inline unsigned long Size() {return iSize;};
    inline void AddSize(unsigned long const size) {iSize += size;};
