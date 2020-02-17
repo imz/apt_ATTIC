@@ -318,7 +318,7 @@ std::experimental::optional<unsigned long> DynamicMMap::WriteString(const char *
 
    const auto Result = RawAllocate(Len+1,0);
 
-   if (!Result)
+   if (!validData() || !Result)
       return std::experimental::nullopt;
 
    char * const dest = static_cast<char *>(Base) + *Result;
