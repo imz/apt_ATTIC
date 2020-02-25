@@ -12,17 +12,12 @@
 
 #include <apt-pkg/srcrecords.h>
 #include <apt-pkg/fileutl.h>
-#include <rpm/rpmlib.h>
 
-
-class RPMHandler;
+#include "rpmhandler.h"
 
 class rpmSrcRecordParser : public pkgSrcRecords::Parser
 {
    RPMHandler *Handler;
-   Header HeaderP;
-
-   const char *StaticBinList[400];
 
    char *Buffer;
    unsigned int BufSize;
@@ -31,7 +26,9 @@ class rpmSrcRecordParser : public pkgSrcRecords::Parser
    void BufCat(const char *text);
    void BufCat(const char *begin, const char *end);
    void BufCatTag(const char *tag, const char *value);
-   void BufCatDep(const char *pkg, const char *version, int flags);
+   void BufCatDep(Dependency *Dep);
+   void BufCatDepList(unsigned int Type, unsigned int SubType,
+		      const char *prefix);
    void BufCatDescr(const char *descr);
 
 public:

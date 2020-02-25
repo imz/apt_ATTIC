@@ -10,8 +10,8 @@
 #ifndef PKGLIB_RPMSYSTEM_H
 #define PKGLIB_RPMSYSTEM_H
 
+#include "rpmindexfile.h"
 #include <apt-pkg/pkgsystem.h>
-#include <apt-pkg/rpmindexfile.h>
 #include <apt-pkg/algorithms.h>
 
 #include <map>
@@ -39,7 +39,7 @@ class rpmSystem : public pkgSystem
    virtual bool Initialize(Configuration &Cnf);
    virtual bool ArchiveSupported(const char *Type);
    virtual signed Score(Configuration const &Cnf);
-   virtual string DistroVer(Configuration const &Cnf);
+   virtual string DistroVer();
    virtual bool AddStatusFiles(vector<pkgIndexFile *> &List);
    virtual void AddSourceFiles(vector<pkgIndexFile *> &List);
    virtual bool FindIndex(pkgCache::PkgFileIterator File,

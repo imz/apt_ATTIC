@@ -15,15 +15,16 @@
 #ifdef HAVE_RPM
 #include <stdint.h>
 
-#include <apt-pkg/rpmsystem.h>
-#include <apt-pkg/rpmversion.h>
-#include <apt-pkg/rpmindexfile.h>
-#include <apt-pkg/rpmpm.h>
-#include <apt-pkg/rpmhandler.h>
+#include "rpmsystem.h"
+#include "rpmversion.h"
+#include "rpmindexfile.h"
+#include "rpmpm.h"
+#include "rpmhandler.h"
+#include "rpmpackagedata.h"
+
 #include <apt-pkg/configuration.h>
 #include <apt-pkg/error.h>
 #include <apt-pkg/fileutl.h>
-#include <apt-pkg/rpmpackagedata.h>
 
 #include <apti18n.h>
 
@@ -37,6 +38,8 @@
 									/*}}}*/
 // for distrover
 #include <rpmdb.h>
+
+#include "rapttypes.h"
 
 extern int _rpmds_nopromote;
 
@@ -52,12 +55,14 @@ rpmSystem::rpmSystem()
    StatusFile = NULL;
    Label = "rpm interface";
    VS = &rpmVS;
+   rpmReadConfigFiles(NULL, NULL);
 }
 									/*}}}*/
 rpmSystem::~rpmSystem()
 {
    delete StatusFile;
    delete RpmDB;
+   rpmFreeRpmrc();
 }
 
 RPMDBHandler *rpmSystem::GetDBHandler()
@@ -251,7 +256,6 @@ signed rpmSystem::Score(Configuration const &Cnf)
 {
    signed Score = 0;
 
-   rpmReadConfigFiles(NULL, NULL);
    if (FileExists(RPMDBHandler::DataPath(false)))
       Score += 10;
    if (FileExists(Cnf.FindFile("Dir::Bin::rpm","/bin/rpm")) == true)
@@ -260,47 +264,20 @@ signed rpmSystem::Score(Configuration const &Cnf)
    return Score;
 }
 
-string rpmSystem::DistroVer(Configuration const &Cnf)
+string rpmSystem::DistroVer()
 {
-   string DistroVerPkg = _config->Find("Apt::DistroVerPkg");
+   string DistroVerPkg = _config->Find("APT::DistroVerPkg", "");
+   if (DistroVerPkg.empty() || LockRead() == false)
+      return "";
+
    string DistroVersion;
-
-   string DBDir = _config->Find("RPM::DBPath");
-
-   if (DistroVerPkg.empty())
-      return DistroVersion;
-
-   rpmts ts;
-   ts = rpmtsCreate();
-   rpmtsSetVSFlags(ts, (rpmVSFlags_e)-1);
-   rpmtsSetRootDir(ts, NULL);
-
-   if (!DBDir.empty())
-   {
-      string dbpath_macro = string("_dbpath ") + DBDir;
-      if (rpmDefineMacro(NULL, dbpath_macro.c_str(), 0) != 0)
-         return DistroVersion;
+   if (RpmDB->JumpByName(DistroVerPkg, true) == true) {
+      DistroVersion = RpmDB->Version();
+   } else {
+      _error->Error(_("Unable to determine version for package %s"),
+		      DistroVerPkg.c_str());
    }
-
-   if (rpmtsOpenDB(ts, O_RDONLY))
-      return DistroVersion;
-
-   rpmdbMatchIterator iter;
-   iter = rpmtsInitIterator(ts, (rpmTag)RPMDBI_LABEL, DistroVerPkg.c_str(), 0);
-   Header hdr;
-   while ((hdr = rpmdbNextIterator(iter)) != NULL) {
-      void *version;
-      rpm_tagtype_t type;
-      rpm_count_t count;
-
-      if (headerGetEntry(hdr, RPMTAG_VERSION, &type, &version, &count)) {
-         DistroVersion = (char *)version;
-         headerFreeData(&version, (rpmTagType)type);
-         break;
-      }
-   }
-   rpmdbFreeIterator(iter);
-   rpmtsFree(ts);
+   UnLock(true);
 
    return DistroVersion;
 }

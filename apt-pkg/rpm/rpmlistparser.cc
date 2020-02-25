@@ -15,20 +15,20 @@
 
 #ifdef HAVE_RPM
 
-#define ALT_RPM_API
-#include <apt-pkg/rpmlistparser.h>
-#include <apt-pkg/rpmhandler.h>
-#include <apt-pkg/rpmpackagedata.h>
-#include <apt-pkg/rpmsystem.h>
+#include "rpmlistparser.h"
+#include "rpmhandler.h"
+#include "rpmpackagedata.h"
+#include "rpmsystem.h"
+
 #include <apt-pkg/error.h>
 #include <apt-pkg/configuration.h>
 #include <apt-pkg/strutl.h>
 #include <apt-pkg/crc-16.h>
 #include <apt-pkg/tagfile.h>
 
-#include <apti18n.h>
+#include <algorithm>
 
-#include <rpm/rpmlib.h>
+#include <apti18n.h>
 
 #include <rpm/rpmds.h>
 
@@ -43,7 +43,6 @@ rpmListParser::rpmListParser(RPMHandler *Handler)
 	: Handler(Handler), VI(0)
 {
    Handler->Rewind();
-   header = NULL;
    if (Handler->IsDatabase() == true)
    {
       SeenPackages = new SeenPackagesType;
@@ -61,33 +60,6 @@ rpmListParser::~rpmListParser()
    delete SeenPackages;
 }
 
-// ListParser::UniqFindTagWrite - Find the tag and write a unq string	/*{{{*/
-// ---------------------------------------------------------------------
-/* */
-unsigned long rpmListParser::UniqFindTagWrite(int Tag)
-{
-   char *Start;
-   char *Stop;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   void *data;
-
-   if (headerGetEntry(header, Tag, &type, &data, &count) != 1)
-      return 0;
-
-   if (type == RPM_STRING_TYPE)
-   {
-      Start = (char*)data;
-      Stop = Start + strlen(Start);
-   } else {
-      cout << "oh shit, not handled:"<<type<<" Package:"<<Package()<<endl;
-      abort();
-   }
-
-   return WriteUniqString(Start,Stop - Start);
-}
-
-                                                                        /*}}}*/
 // ListParser::Package - Return the package name			/*{{{*/
 // ---------------------------------------------------------------------
 /* This is to return the name of the package this section describes */
@@ -103,20 +75,16 @@ string rpmListParser::Package()
    }
 #endif
 
-   char *str;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-
    Duplicated = false;
 
-   if (headerGetEntry(header, RPMTAG_NAME, &type, (void**)&str, &count) != 1)
+   string Name = Handler->Name();
+   if (Name.empty())
    {
       _error->Error(_("Corrupt pkglist: no RPMTAG_NAME in header entry"));
       return "";
    }
 
    bool IsDup = false;
-   string Name = str;
 
    if (RpmData->IsMultilibSys() && RpmData->IsCompatArch(Architecture())) {
 	 Name += ".32bit";
@@ -173,12 +141,7 @@ string rpmListParser::Architecture()
       return VI->Arch();
 #endif
 
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   char *arch;
-   int res;
-   res = headerGetEntry(header, RPMTAG_ARCH, &type, (void **)&arch, &count);
-   return string(res?arch:"");
+   return Handler->Arch();
 }
                                                                         /*}}}*/
 
@@ -196,42 +159,7 @@ string rpmListParser::Version()
       return VI->VerStr();
 #endif
 
-   char *ver, *rel, *dtag;
-   bool has_dtag = false;
-   uint32_t *ser;
-   bool has_epoch = false;
-   uint32_t *btime;
-   bool has_btime = false;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   stringstream ss;
-
-   if (headerGetEntry(header, RPMTAG_EPOCH, &type, (void **)&ser, &count) == 1
-       && count > 0)
-      has_epoch = true;
-
-   headerGetEntry(header, RPMTAG_VERSION, &type, (void **)&ver, &count);
-   headerGetEntry(header, RPMTAG_RELEASE, &type, (void **)&rel, &count);
-
-   if (headerGetEntry(header, RPMTAG_DISTTAG, &type, (void **)&dtag, &count) == 1
-       && count > 0)
-      has_dtag = true;
-
-   if (headerGetEntry(header, RPMTAG_BUILDTIME, &type, (void **)&btime, &count) == 1
-       && count > 0)
-      has_btime = true;
-
-   if (has_epoch) {
-      ss << ser[0] << ":";
-   }
-   ss << ver << "-" << rel;
-   if (has_dtag) {
-      ss << ":" << dtag;
-   }
-   if (has_btime) {
-      ss << "@" << btime[0];
-   }
-   return ss.str();
+   return Handler->EVRDB();
 }
                                                                         /*}}}*/
 // ListParser::NewVersion - Fill in the version structure		/*{{{*/
@@ -239,25 +167,20 @@ string rpmListParser::Version()
 /* */
 bool rpmListParser::NewVersion(pkgCache::VerIterator Ver)
 {
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   int32_t *num;
-
 #if WITH_VERSION_CACHING
    // Cache it for future usage.
    RpmData->SetVersion(Handler->GetID(), Offset(), Ver);
 #endif
 
    // Parse the section
-   Ver->Section = UniqFindTagWrite(RPMTAG_GROUP);
-   Ver->Arch = UniqFindTagWrite(RPMTAG_ARCH);
+   Ver->Section = WriteUniqString(Handler->Group());
+   Ver->Arch = WriteUniqString(Handler->Arch());
 
    // Archive Size
    Ver->Size = (unsigned long long)Handler->FileSize();
 
    // Unpacked Size (in kbytes)
-   headerGetEntry(header, RPMTAG_SIZE, &type, (void**)&num, &count);
-   Ver->InstalledSize = (unsigned long long)num[0];
+   Ver->InstalledSize = Handler->InstalledSize();
 
    if (ParseDepends(Ver,pkgCache::Dep::Depends) == false)
        return false;
@@ -287,7 +210,7 @@ bool rpmListParser::UsePackage(pkgCache::PkgIterator Pkg,
    if (SeenPackages != NULL)
       SeenPackages->insert(PkgName);
    if (Pkg->Section == 0)
-      Pkg->Section = UniqFindTagWrite(RPMTAG_GROUP);
+      Pkg->Section = WriteUniqString(Handler->Group());
    if (_error->PendingError())
        return false;
    string::size_type HashPos = PkgName.find('#');
@@ -306,12 +229,15 @@ bool rpmListParser::UsePackage(pkgCache::PkgIterator Pkg,
 // ---------------------------------------------------------------------
 /* */
 
-/*
-static int compare(const void *a, const void *b)
+static bool depsort(const Dependency *a, const Dependency *b)
 {
-   return strcmp(*(char**)a, *(char**)b);
+   return a->Name < b->Name;
 }
-*/
+
+static bool depuniq(const Dependency *a, const Dependency *b)
+{
+   return a->Name == b->Name;
+}
 
 unsigned short rpmListParser::VersionHash()
 {
@@ -320,60 +246,40 @@ unsigned short rpmListParser::VersionHash()
       return (*VI)->Hash;
 #endif
 
-   int Sections[] = {
-	  RPMTAG_VERSION,
-	  RPMTAG_RELEASE,
-	  RPMTAG_ARCH,
-	  RPMTAG_REQUIRENAME,
-	  RPMTAG_OBSOLETENAME,
-	  RPMTAG_CONFLICTNAME,
-	  0
-   };
    unsigned long Result = INIT_FCS;
+   Result = AddCRC16(Result, Package());
+   Result = AddCRC16(Result, Version());
+   Result = AddCRC16(Result, Architecture());
 
-   for (const int *sec = Sections; *sec != 0; sec++)
-   {
-      char *Str;
-      int Len;
-      rpm_tagtype_t type;
-      rpm_count_t count;
-      int res;
-      char **strings = NULL;
+   int DepSections[] = {
+      pkgCache::Dep::Depends,
+      pkgCache::Dep::Conflicts,
+      pkgCache::Dep::Obsoletes,
+   };
 
-      res = headerGetEntry(header, *sec, &type, (void **)&strings, &count);
-      if (res != 1)
+   for (size_t i = 0; i < sizeof(DepSections)/sizeof(int); ++i) {
+      vector<Dependency*> Deps;
+
+      if (!Handler->DepsList(DepSections[i], Deps))
 	 continue;
 
-      switch (type)
-      {
-      case RPM_STRING_ARRAY_TYPE:
-	 //qsort(strings, count, sizeof(char*), compare);
-	 while (count-- > 0)
-	 {
-	    Str = strings[count];
-	    Len = strlen(Str);
+      std::sort(Deps.begin(), Deps.end(), depsort);
 
-	    /* Suse patch.rpm hack. */
-	    if (Len == 17 && *Str == 'r' && *sec == RPMTAG_REQUIRENAME &&
-	        strcmp(Str, "rpmlib(PatchRPMs)") == 0)
-	       continue;
+      // Rpmdb can give out dupes for scriptlet dependencies, filter them out.
+      // XXX Why is this done here instead of the handler?
+      vector<Dependency*> UniqDeps;
+      UniqDeps.assign(Deps.begin(), Deps.end());
+      vector<Dependency*>::const_iterator DepEnd =
+	 std::unique(UniqDeps.begin(), UniqDeps.end(), depuniq);
 
-	    Result = AddCRC16(Result,Str,Len);
-	 }
-	 free(strings);
-	 break;
-
-      case RPM_STRING_TYPE:
-	 Str = (char*)strings;
-	 Len = strlen(Str);
-	 Result = AddCRC16(Result,Str,Len);
-	 break;
-      }
+      for (vector<Dependency*>::const_iterator I = UniqDeps.begin(); I != DepEnd; ++I)
+	 Result = AddCRC16(Result, (*I)->Name);
+      for (vector<Dependency*>::const_iterator I = Deps.begin(); I != Deps.end(); ++I)
+	 delete (*I);
    }
-
    return Result;
 }
-                                                                        /*}}}*/
+
 // ListParser::ParseStatus - Parse the status field			/*{{{*/
 // ---------------------------------------------------------------------
 bool rpmListParser::ParseStatus(pkgCache::PkgIterator Pkg,
@@ -393,147 +299,39 @@ bool rpmListParser::ParseStatus(pkgCache::PkgIterator Pkg,
    return true;
 }
 
-
-bool rpmListParser::ParseDepends(pkgCache::VerIterator Ver,
-				 char **namel, char **verl, int32_t *flagl,
-				 int count, unsigned int Type)
-{
-   int i = 0;
-   unsigned int Op = 0;
-   bool DepMode = false;
-   if (Type == pkgCache::Dep::Depends)
-      DepMode = true;
-
-   for (; i < count; i++)
-   {
-      if (DepMode == true) {
-	 if (flagl[i] & RPMSENSE_PREREQ)
-	    Type = pkgCache::Dep::PreDepends;
-	 else if (flagl[i] & RPMSENSE_MISSINGOK)
-	    Type = pkgCache::Dep::Suggests;
-	 else
-	    Type = pkgCache::Dep::Depends;
-      }
-
-      if (namel[i][0] == 'r' && strncmp(namel[i], "rpmlib", 6) == 0)
-      {
-	 /* 4.13.0 (ALT specific) */
-	 int res = rpmCheckRpmlibProvides(namel[i], verl?verl[i]:NULL,
-					  flagl[i]);
-	 if (res) continue;
-      }
-
-      if (verl)
-      {
-	 if (!*verl[i])
-	 {
-	    Op = pkgCache::Dep::NoOp;
-	 }
-	 else
-	 {
-	    if (flagl[i] & RPMSENSE_LESS)
-	    {
-	       if (flagl[i] & RPMSENSE_EQUAL)
-		   Op = pkgCache::Dep::LessEq;
-	       else
-		   Op = pkgCache::Dep::Less;
-	    }
-	    else if (flagl[i] & RPMSENSE_GREATER)
-	    {
-	       if (flagl[i] & RPMSENSE_EQUAL)
-		   Op = pkgCache::Dep::GreaterEq;
-	       else
-		   Op = pkgCache::Dep::Greater;
-	    }
-	    else if (flagl[i] & RPMSENSE_EQUAL)
-	    {
-	       Op = pkgCache::Dep::Equals;
-	    }
-	 }
-
-	 if (NewDepends(Ver,namel[i],verl[i],Op,Type) == false)
-	     return false;
-      }
-      else
-      {
-	 if (NewDepends(Ver,namel[i],"",pkgCache::Dep::NoOp,Type) == false)
-	     return false;
-      }
-   }
-   return true;
-}
                                                                         /*}}}*/
 // ListParser::ParseDepends - Parse a dependency list			/*{{{*/
 // ---------------------------------------------------------------------
 /* This is the higher level depends parser. It takes a tag and generates
  a complete depends tree for the given version. */
-bool rpmListParser::ParseDepends(pkgCache::VerIterator Ver,
-				 unsigned int Type)
+bool rpmListParser::ParseDepends(pkgCache::VerIterator Ver, unsigned int Type)
 {
-   char **namel = NULL;
-   char **verl = NULL;
-   int *flagl = NULL;
-   int res;
-   rpm_tagtype_t type;
-   rpm_count_t count;
+   vector<Dependency*> Deps;
 
-   switch (Type)
-   {
-   case pkgCache::Dep::Depends:
-      res = headerGetEntry(header, RPMTAG_REQUIRENAME, &type,
-			   (void **)&namel, &count);
-      if (res != 1)
-	  return true;
-      res = headerGetEntry(header, RPMTAG_REQUIREVERSION, &type,
-			   (void **)&verl, &count);
-      res = headerGetEntry(header, RPMTAG_REQUIREFLAGS, &type,
-			   (void **)&flagl, &count);
-      break;
+   if (!Handler->DepsList(Type, Deps))
+      return false;
 
-   case pkgCache::Dep::Obsoletes:
-      res = headerGetEntry(header, RPMTAG_OBSOLETENAME, &type,
-			   (void **)&namel, &count);
-      if (res != 1)
-	  return true;
-      res = headerGetEntry(header, RPMTAG_OBSOLETEVERSION, &type,
-			   (void **)&verl, &count);
-      res = headerGetEntry(header, RPMTAG_OBSOLETEFLAGS, &type,
-			   (void **)&flagl, &count);
-      break;
-
-   case pkgCache::Dep::Conflicts:
-      res = headerGetEntry(header, RPMTAG_CONFLICTNAME, &type,
-			   (void **)&namel, &count);
-      if (res != 1)
-	  return true;
-      res = headerGetEntry(header, RPMTAG_CONFLICTVERSION, &type,
-			   (void **)&verl, &count);
-      res = headerGetEntry(header, RPMTAG_CONFLICTFLAGS, &type,
-			   (void **)&flagl, &count);
-      break;
+   bool rc = true;
+   for (vector<Dependency*>::const_iterator I = Deps.begin(); I != Deps.end(); ++I) {
+      if (!NewDepends(Ver, (*I)->Name, (*I)->Version, (*I)->Op, (*I)->Type))
+	 rc = false;
+      delete (*I);
    }
 
-   ParseDepends(Ver, namel, verl, flagl, count, Type);
-
-   free(namel);
-   free(verl);
-
-   return true;
+   return rc;
 }
                                                                         /*}}}*/
 bool rpmListParser::CollectFileProvides(pkgCache &Cache,
 					pkgCache::VerIterator Ver)
 {
-   bool ret = true;
-   const char *FileName;
-   rpmtd fileNames = rpmtdNew();
+   vector<string> Files;
 
-   if (headerGet(header, RPMTAG_OLDFILENAMES, fileNames, HEADERGET_EXT) != 1 &&
-       headerGet(header, RPMTAG_FILENAMES, fileNames, HEADERGET_EXT) != 1) {
-      rpmtdFree(fileNames);
-      return true;
-   }
-   while ((FileName = rpmtdNextString(fileNames)) != NULL) {
+   if (!Handler->FileList(Files))
+      return false;
+
+   bool ret = true;
+   for (vector<string>::const_iterator I = Files.begin(); I != Files.end(); ++I) {
+      const char *FileName = (*I).c_str();
       pkgCache::Package *P = Cache.FindPackage(FileName);
       if (P != NULL) {
 	 // Check if this is already provided.
@@ -551,8 +349,6 @@ bool rpmListParser::CollectFileProvides(pkgCache &Cache,
 	 }
       }
    }
-   rpmtdFreeData(fileNames);
-   rpmtdFree(fileNames);
    return ret;
 }
 
@@ -561,50 +357,19 @@ bool rpmListParser::CollectFileProvides(pkgCache &Cache,
 /* */
 bool rpmListParser::ParseProvides(pkgCache::VerIterator Ver)
 {
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   char **namel = NULL;
-   char **verl = NULL;
-   int res;
+   vector<Dependency*> Deps;
 
-   res = headerGetEntry(header, RPMTAG_PROVIDENAME, &type,
-			(void **)&namel, &count);
-   if (res != 1)
-       return true;
-   /*
-    res = headerGetEntry(header, RPMTAG_PROVIDEFLAGS, &type,
-    (void **)&flagl, &count);
-    if (res != 1)
-    return true;
-    */
-   res = headerGetEntry(header, RPMTAG_PROVIDEVERSION, &type,
-			(void **)&verl, NULL);
-   if (res != 1)
-	verl = NULL;
+   if (!Handler->DepsList(pkgCache::Dep::Provides, Deps))
+      return false;
 
-   bool ret = true;
-   for (int i = 0; i < count; i++)
-   {
-      if (verl && *verl[i])
-      {
-	 if (NewProvides(Ver,namel[i],verl[i]) == false) {
-	    ret = false;
-	    break;
-	 }
-      }
-      else
-      {
-	 if (NewProvides(Ver,namel[i],"") == false) {
-	    ret = false;
-	    break;
-	 }
-      }
+   bool rc = true;
+   for (vector<Dependency*>::const_iterator I = Deps.begin(); I != Deps.end(); ++I) {
+      if (!NewProvides(Ver,(*I)->Name,(*I)->Version))
+	 rc = false;
+      delete (*I);
    }
 
-   free(namel);
-   free(verl);
-
-   return ret;
+   return rc;
 }
                                                                         /*}}}*/
 // ListParser::Step - Move to the next section in the file		/*{{{*/
@@ -614,7 +379,6 @@ bool rpmListParser::Step()
 {
    while (Handler->Skip() == true)
    {
-      header = Handler->GetHeader();
       CurrentName = "";
 
 #ifdef WITH_VERSION_CACHING
@@ -634,7 +398,6 @@ bool rpmListParser::Step()
 	  RpmData->ArchScore(Architecture()) > 0)
 	 return true;
    }
-   header = NULL;
    return false;
 }
                                                                         /*}}}*/
@@ -674,33 +437,12 @@ bool rpmListParser::LoadReleaseInfo(pkgCache::PkgFileIterator FileI,
 
 unsigned long rpmListParser::Size()
 {
-   uint32_t *size;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   if (headerGetEntry(header, RPMTAG_SIZE, &type, (void **)&size, &count)!=1)
-       return 1;
-   return (size[0]+512)/1024;
+   return (Handler->InstalledSize() + 512) / 1024;
 }
 
 unsigned long rpmListParser::Flags()
 {
-   unsigned long returnflags = 0;
-
-   uint32_t *autoinstalled;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-
-   if ((headerGetEntry(header, RPMTAG_AUTOINSTALLED, &type, (void**)&autoinstalled, &count) == 1)
-      && (type == RPM_INT32_TYPE)
-      && (count == 1))
-   {
-      if (*autoinstalled)
-      {
-         returnflags |= pkgCache::Flag::Auto;
-      }
-   }
-
-   return returnflags;
+   return Handler->AutoInstalled() ? pkgCache::Flag::Auto : 0;
 }
 
 // This is a slightly complex operation. It must take a package, and

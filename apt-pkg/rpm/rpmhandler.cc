@@ -11,25 +11,231 @@
 
 #ifdef HAVE_RPM
 
+#define ALT_RPM_API
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <utime.h>
 #include <unistd.h>
 #include <assert.h>
+#include <sstream>
+#include <algorithm>
 
 #include <apt-pkg/error.h>
 #include <apt-pkg/configuration.h>
 #include <apt-pkg/md5.h>
 
-#include <apt-pkg/rpmhandler.h>
-#include <apt-pkg/rpmpackagedata.h>
+#include "rpmhandler.h"
+#include "rpmpackagedata.h"
+#include "raptheader.h"
 
 #include <apti18n.h>
 
 #include <rpm/rpmts.h>
 #include <rpm/rpmdb.h>
-#define rpmxxInitIterator(a,b,c,d) rpmtsInitIterator(a,(rpmTag)b,c,d)
+#include <rpm/rpmlib.h>
+
+bool RPMHandler::HasFile(const char *File) const
+{
+   if (*File == '\0')
+      return false;
+
+   vector<string> Files;
+   FileList(Files);
+   vector<string>::const_iterator I = std::find(Files.begin(), Files.end(), File);
+   return I != Files.end();
+}
+
+unsigned int RPMHandler::DepOp(raptDepFlags rpmflags) const
+{
+   unsigned int Op = 0;
+   raptDepFlags flags = (raptDepFlags)(rpmflags & RPMSENSE_SENSEMASK);
+   if (flags == RPMSENSE_ANY) {
+      Op = pkgCache::Dep::NoOp;
+   } else if (flags & RPMSENSE_LESS) {
+      if (flags & RPMSENSE_EQUAL)
+	 Op = pkgCache::Dep::LessEq;
+      else
+	 Op = pkgCache::Dep::Less;
+   } else if (flags & RPMSENSE_GREATER) {
+      if (flags & RPMSENSE_EQUAL)
+	 Op = pkgCache::Dep::GreaterEq;
+      else
+	 Op = pkgCache::Dep::Greater;
+   } else if (flags & RPMSENSE_EQUAL) {
+      Op = pkgCache::Dep::Equals;
+   } else {
+      /* can't happen, right? */
+      _error->Error(_("Impossible flags %d in %s"), rpmflags, Name().c_str());
+   }
+
+   return Op;
+}
+
+bool RPMHandler::InternalDep(const char *name, const char *ver, raptDepFlags flag) const
+{
+   static const char rpmlib_prefix[] = "rpmlib(";
+   if (strncmp(name, rpmlib_prefix, sizeof(rpmlib_prefix) - 1) != 0)
+      return false;
+
+   /* 4.13.0 (ALT specific) */
+   return rpmCheckRpmlibProvides(name, ver, flag);
+}
+
+bool RPMHandler::PutDep(const char *name, const char *ver, raptDepFlags flags,
+			unsigned int Type, bool checkInternalDep,
+			vector<Dependency*> &Deps) const
+{
+   if (checkInternalDep && InternalDep(name, ver, flags))
+      return true;
+
+   if (Type == pkgCache::Dep::Depends) {
+      if (flags & RPMSENSE_PREREQ)
+         Type = pkgCache::Dep::PreDepends;
+      else if (flags & RPMSENSE_MISSINGOK)
+         Type = pkgCache::Dep::Suggests;
+      else
+         Type = pkgCache::Dep::Depends;
+   }
+
+   Dependency *Dep = new Dependency;
+   Dep->Name = name;
+   Dep->Version = ver;
+   Dep->Op = DepOp(flags);
+   Dep->Type = Type;
+   Deps.push_back(Dep);
+   return true;
+}
+
+off_t RPMHdrHandler::GetITag(raptTag Tag) const
+{
+   raptInt val = 0;
+   raptHeader h(HeaderP);
+
+   h.getTag(Tag, val);
+   return val;
+}
+
+string RPMHdrHandler::GetSTag(raptTag Tag) const
+{
+   string str = "";
+   raptHeader h(HeaderP);
+
+   h.getTag(Tag, str);
+   return str;
+}
+
+string RPMHdrHandler::EVRDB() const
+{
+   string str;
+   raptInt val;
+   ostringstream res;
+   raptHeader h(HeaderP);
+
+   if (h.getTag(RPMTAG_EPOCH, val))
+      res << val << ":";
+
+   res << Version() << '-';
+
+   if (h.getTag(RPMTAG_RELEASE, str))
+      res << str;
+
+   if (h.getTag(RPMTAG_DISTTAG, str))
+      res << ":" << str;
+
+   if (h.getTag(RPMTAG_BUILDTIME, val))
+      res << "@" << val;
+
+   return res.str();
+}
+
+string RPMHdrHandler::Maintainer() const
+{
+   string str;
+   raptHeader h(HeaderP);
+
+   if (h.getTag(RPMTAG_PACKAGER, str))
+      return str;
+   if (h.getTag(RPMTAG_VENDOR, str))
+      return str;
+
+   return string("");
+}
+
+string RPMHdrHandler::Changelog() const
+{
+   string str;
+   vector<string> names, texts;
+   vector<raptInt> times;
+   raptHeader h(HeaderP);
+
+   if (h.getTag(RPMTAG_CHANGELOGTIME, times) &&
+       h.getTag(RPMTAG_CHANGELOGNAME, names) &&
+       h.getTag(RPMTAG_CHANGELOGTEXT, texts)) {
+
+      vector<raptInt>::const_iterator timeI = times.begin();
+      vector<string>::const_iterator nameI = names.begin();
+      vector<string>::const_iterator textI = texts.begin();
+      for (; timeI != times.end() &&
+	     nameI != names.end() &&
+	     textI != texts.end()
+	   ; ++timeI, ++nameI, ++textI) {
+	 time_t t = *timeI;
+	 tm tmb;
+	 char buf[256];
+	 if (!localtime_r(&t, &tmb) ||
+	     !strftime(buf, sizeof(buf), "%a %b %d %Y", &tmb)) {
+	    continue;
+	 }
+	 str += string("* ") + buf + ' ' + *nameI + '\n' + *textI + '\n';
+      }
+   }
+
+   return str;
+}
+
+bool RPMHdrHandler::FileList(vector<string> &FileList) const
+{
+   raptHeader h(HeaderP);
+   if (!h.getTag(RPMTAG_OLDFILENAMES, FileList))
+      h.getTag(RPMTAG_FILENAMES, FileList);
+   // it's ok for a package not to have any files
+   return true;
+}
+
+bool RPMHdrHandler::DepsList(unsigned int Type, vector<Dependency*> &Deps,
+			     bool checkInternalDep) const
+{
+   rpmTag deptype;
+   switch (Type) {
+      case pkgCache::Dep::Depends:
+         deptype = RPMTAG_REQUIRENAME;
+         break;
+      case pkgCache::Dep::Obsoletes:
+         deptype = RPMTAG_OBSOLETENAME;
+         break;
+      case pkgCache::Dep::Conflicts:
+         deptype = RPMTAG_CONFLICTNAME;
+         break;
+      case pkgCache::Dep::Provides:
+         deptype = RPMTAG_PROVIDENAME;
+         break;
+      case pkgCache::Dep::Suggests:
+         deptype = RPMTAG_SUGGESTNAME;
+         break;
+      default:
+         /* can't happen... right? */
+         return false;
+   }
+   rpmds ds = rpmdsNew(HeaderP, deptype, 0);
+   if (ds) {
+      while (rpmdsNext(ds) >= 0)
+         PutDep(rpmdsN(ds), rpmdsEVR(ds), rpmdsFlags(ds), Type,
+		checkInternalDep, Deps);
+      rpmdsFree(ds);
+   }
+   return true;
+}
 
 RPMFileHandler::RPMFileHandler(string File)
 {
@@ -79,7 +285,7 @@ bool RPMFileHandler::Skip()
    return (HeaderP != NULL);
 }
 
-bool RPMFileHandler::Jump(unsigned Offset)
+bool RPMFileHandler::Jump(off_t Offset)
 {
    if (FD == NULL)
       return false;
@@ -95,79 +301,6 @@ void RPMFileHandler::Rewind()
    iOffset = lseek(Fileno(FD),0,SEEK_SET);
    if (iOffset != 0)
       _error->Error(_("could not rewind RPMFileHandler"));
-}
-
-string RPMFileHandler::FileName()
-{
-   assert(HeaderP != NULL);
-
-   string res("");
-   rpmtd td = rpmtdNew();
-
-   int rc = headerGet(HeaderP, CRPMTAG_FILENAME, td, HEADERGET_DEFAULT);
-   assert(rc != 0);
-
-   res = string(rpmtdGetString(td));
-
-   rpmtdFreeData(td);
-   rpmtdFree(td);
-
-   return res;
-}
-
-string RPMFileHandler::Directory()
-{
-   assert(HeaderP != NULL);
-
-   string res("");
-   rpmtd td = rpmtdNew();
-
-   if (headerGet(HeaderP, CRPMTAG_DIRECTORY, td, HEADERGET_DEFAULT) != 0) {
-      res = string(rpmtdGetString(td));
-   }
-
-   rpmtdFreeData(td);
-   rpmtdFree(td);
-
-   return res;
-}
-
-unsigned long RPMFileHandler::FileSize()
-{
-   assert(HeaderP != NULL);
-
-   uint32_t *i;
-   uint64_t res = 0;
-   rpmtd td = rpmtdNew();
-
-   if (headerGet(HeaderP, CRPMTAG_FILESIZE, td, HEADERGET_DEFAULT) != 0) {
-      i = rpmtdGetUint32(td);
-      assert(i != NULL);
-      res = (uint64_t) *i;
-   }
-
-   rpmtdFreeData(td);
-   rpmtdFree(td);
-
-   return res;
-}
-
-
-string RPMFileHandler::MD5Sum()
-{
-   assert(HeaderP != NULL);
-
-   string res("");
-   rpmtd td = rpmtdNew();
-
-   if (headerGet(HeaderP, CRPMTAG_MD5, td, HEADERGET_DEFAULT) != 0) {
-      res = string(rpmtdGetString(td));
-   }
-
-   rpmtdFreeData(td);
-   rpmtdFree(td);
-
-   return res;
 }
 
 bool RPMSingleFileHandler::Skip()
@@ -190,7 +323,7 @@ bool RPMSingleFileHandler::Skip()
    return (HeaderP != NULL);
 }
 
-bool RPMSingleFileHandler::Jump(unsigned Offset)
+bool RPMSingleFileHandler::Jump(off_t Offset)
 {
    assert(Offset == 0);
    Rewind();
@@ -208,7 +341,7 @@ void RPMSingleFileHandler::Rewind()
    lseek(Fileno(FD),0,SEEK_SET);
 }
 
-unsigned long RPMSingleFileHandler::FileSize()
+off_t RPMSingleFileHandler::FileSize() const
 {
    struct stat S;
    if (stat(sFilePath.c_str(),&S) != 0)
@@ -216,7 +349,7 @@ unsigned long RPMSingleFileHandler::FileSize()
    return S.st_size;
 }
 
-string RPMSingleFileHandler::MD5Sum()
+string RPMSingleFileHandler::MD5Sum() const
 {
    MD5Summation MD5;
    FileFd File(sFilePath, FileFd::ReadOnly);
@@ -305,7 +438,7 @@ bool RPMDirHandler::Skip()
    return Res;
 }
 
-bool RPMDirHandler::Jump(unsigned Offset)
+bool RPMDirHandler::Jump(off_t Offset)
 {
    if (Dir == NULL)
       return false;
@@ -327,7 +460,7 @@ void RPMDirHandler::Rewind()
    iOffset = 0;
 }
 
-unsigned long RPMDirHandler::FileSize()
+off_t RPMDirHandler::FileSize() const
 {
    if (Dir == NULL)
       return 0;
@@ -339,7 +472,7 @@ unsigned long RPMDirHandler::FileSize()
    return St.st_size;
 }
 
-string RPMDirHandler::MD5Sum()
+string RPMDirHandler::MD5Sum() const
 {
    if (Dir == NULL)
       return "";
@@ -391,19 +524,19 @@ RPMDBHandler::RPMDBHandler(bool WriteLock)
       _error->Error(_("could not open RPM database"));
       return;
    }
-   RpmIter = rpmxxInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
+   RpmIter = raptInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
    if (RpmIter == NULL) {
       _error->Error(_("could not create RPM database iterator"));
       return;
    }
    // iSize = rpmdbGetIteratorCount(RpmIter);
    // This doesn't seem to work right now. Code in rpm (4.0.4, at least)
-   // returns a 0 from rpmdbGetIteratorCount() if rpmxxInitIterator() is
+   // returns a 0 from rpmdbGetIteratorCount() if raptInitIterator() is
    // called with RPMDBI_PACKAGES or with keyp == NULL. The algorithm
    // below will be used until there's support for it.
    iSize = 0;
    rpmdbMatchIterator countIt;
-   countIt = rpmxxInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
+   countIt = raptInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
    while (rpmdbNextIterator(countIt) != NULL)
       iSize++;
    rpmdbFreeIterator(countIt);
@@ -462,19 +595,33 @@ bool RPMDBHandler::Skip()
    return true;
 }
 
-bool RPMDBHandler::Jump(unsigned int Offset)
+bool RPMDBHandler::Jump(off_t Offset)
 {
    iOffset = Offset;
    if (RpmIter == NULL)
       return false;
    rpmdbFreeIterator(RpmIter);
    if (iOffset == 0)
-      RpmIter = rpmxxInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
-   else
-      RpmIter = rpmxxInitIterator(Handler, RPMDBI_PACKAGES,
-				  &iOffset, sizeof(iOffset));
+      RpmIter = raptInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
+   else {
+      // rpmdb indexes are hardcoded uint32_t, the size must match here
+      raptDbOffset rpmOffset = iOffset;
+      RpmIter = raptInitIterator(Handler, RPMDBI_PACKAGES,
+				 &rpmOffset, sizeof(rpmOffset));
+      iOffset = rpmOffset;
+   }
    HeaderP = rpmdbNextIterator(RpmIter);
    return true;
+}
+
+bool RPMDBHandler::JumpByName(const string &PkgName, bool Provides)
+{
+   raptTag tag = Provides ? (raptTag) RPMTAG_PROVIDES : (raptTag) RPMDBI_LABEL;
+   if (RpmIter == NULL) return false;
+   rpmdbFreeIterator(RpmIter);
+   RpmIter = raptInitIterator(Handler, tag, PkgName.c_str(), 0);
+   HeaderP = rpmdbNextIterator(RpmIter);
+   return HeaderP != NULL;
 }
 
 void RPMDBHandler::Rewind()
@@ -482,7 +629,7 @@ void RPMDBHandler::Rewind()
    if (RpmIter == NULL)
       return;
    rpmdbFreeIterator(RpmIter);
-   RpmIter = rpmxxInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
+   RpmIter = raptInitIterator(Handler, RPMDBI_PACKAGES, NULL, 0);
    iOffset = 0;
 }
 #endif

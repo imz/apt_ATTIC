@@ -11,7 +11,7 @@
 
 #ifdef HAVE_RPM
 
-#include <apt-pkg/rpmpm.h>
+#include "rpmpm.h"
 #include <apt-pkg/error.h>
 #include <apt-pkg/configuration.h>
 #include <apt-pkg/luaiface.h>
@@ -35,6 +35,8 @@
 
 #include <rpm/rpmdb.h>
 #include <rpm/rpmlog.h>
+
+#include "rapttypes.h"
 
 namespace {
 
@@ -756,7 +758,7 @@ bool pkgRPMLibPM::AddToTransaction(Item::RPMOps op, const std::vector<apt_item> 
 
 	 case Item::RPMErase:
             rpmdbMatchIterator MI;
-	    MI = rpmtsInitIterator(TS, (rpmTag)RPMDBI_LABEL, I->file.c_str(), 0);
+	    MI = raptInitIterator(TS, RPMDBI_LABEL, I->file.c_str(), 0);
 	    while ((hdr = rpmdbNextIterator(MI)) != NULL)
 	    {
 	       unsigned int recOffset = rpmdbGetIteratorOffset(MI);
@@ -787,7 +789,6 @@ bool pkgRPMLibPM::Process(const std::vector<apt_item> &install,
    string Dir = _config->Find("RPM::RootDir");
    string DBDir = _config->Find("RPM::DBPath");
    int quiet = _config->FindI("quiet",0);
-   rpmReadConfigFiles(NULL, NULL);
 
    int probFilter = 0;
    unsigned int notifyFlags = 0;
@@ -1057,7 +1058,7 @@ bool pkgRPMLibPM::UpdateMarks()
 
       rpmdbMatchIterator MI;
 
-      MI = rpmtsInitIterator(TS, (rpmTag)RPMDBI_LABEL, iter->file.c_str(), 0);
+      MI = raptInitIterator(TS, RPMDBI_LABEL, iter->file.c_str(), 0);
 
       scope_exit free_mi(std::bind(&rpmdbFreeIterator, MI));
 

@@ -14,8 +14,9 @@
 
 #include <stdint.h>
 #include <apt-pkg/pkgcachegen.h>
-#include <apt-pkg/rpmhandler.h>
+#include "rpmhandler.h"
 #include <rpm/rpmlib.h>
+
 #include <unordered_set>
 #include <vector>
 #include <regex.h>
@@ -29,7 +30,6 @@ class rpmListParser : public pkgCacheGenerator::ListParser
 {
    RPMHandler *Handler;
    RPMPackageData *RpmData;
-   Header header;
 
    string CurrentName;
    const pkgCache::VerIterator *VI;
@@ -39,11 +39,7 @@ class rpmListParser : public pkgCacheGenerator::ListParser
 
    bool Duplicated;
 
-   unsigned long UniqFindTagWrite(int Tag);
    bool ParseStatus(pkgCache::PkgIterator Pkg,pkgCache::VerIterator Ver);
-   bool ParseDepends(pkgCache::VerIterator Ver,
-		     char **namel, char **verl, int32_t *flagl,
-		     int count, unsigned int Type);
    bool ParseDepends(pkgCache::VerIterator Ver, unsigned int Type);
    bool ParseProvides(pkgCache::VerIterator Ver);
 

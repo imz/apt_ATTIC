@@ -15,11 +15,11 @@
 
 #include <assert.h>
 
-#define ALT_RPM_API
-#include <apt-pkg/rpmsrcrecords.h>
+#include "rpmsrcrecords.h"
+#include "rpmhandler.h"
+
 #include <apt-pkg/error.h>
 #include <apt-pkg/strutl.h>
-#include <apt-pkg/rpmhandler.h>
 #include <apt-pkg/pkgcache.h>
 
 #include <apti18n.h>
@@ -30,7 +30,7 @@
 // ---------------------------------------------------------------------
 /* */
 rpmSrcRecordParser::rpmSrcRecordParser(string File,pkgIndexFile const *Index)
-    : Parser(Index), HeaderP(0), Buffer(0), BufSize(0), BufUsed(0)
+    : Parser(Index), Buffer(0), BufSize(0), BufUsed(0)
 {
    struct stat Buf;
    if (stat(File.c_str(),&Buf) == 0 && S_ISDIR(Buf.st_mode))
@@ -58,20 +58,7 @@ rpmSrcRecordParser::~rpmSrcRecordParser()
    reused by the next Binaries function call. */
 const char **rpmSrcRecordParser::Binaries()
 {
-   int i = 0;
-   char **bins;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   assert(HeaderP != NULL);
-   int rc = headerGetEntry(HeaderP, CRPMTAG_BINARY,
-			   &type, (void**)&bins, &count);
-   if (rc != 1)
-       return NULL;
-   for (i = 0; (unsigned)i < sizeof(StaticBinList)/sizeof(char*) && i < count;
-        i++)
-      StaticBinList[i] = bins[i];
-   StaticBinList[i] = 0;
-   return StaticBinList;
+   return NULL;
 }
 									/*}}}*/
 // SrcRecordParser::Files - Return a list of files for this source	/*{{{*/
@@ -80,8 +67,6 @@ const char **rpmSrcRecordParser::Binaries()
    a complete source package */
 bool rpmSrcRecordParser::Files(vector<pkgSrcRecords::File> &List)
 {
-   assert(HeaderP != NULL);
-
    List.clear();
 
    pkgSrcRecords::File F;
@@ -105,18 +90,12 @@ bool rpmSrcRecordParser::Restart()
 
 bool rpmSrcRecordParser::Step()
 {
-   if (Handler->Skip() == false)
-       return false;
-   HeaderP = Handler->GetHeader();
-   return true;
+   return Handler->Skip();
 }
 
 bool rpmSrcRecordParser::Jump(unsigned long Off)
 {
-   if (!Handler->Jump(Off))
-       return false;
-   HeaderP = Handler->GetHeader();
-   return true;
+   return Handler->Jump(Off);
 }
 
 // RecordParser::FileName - Return the archive filename on the site	/*{{{*/
@@ -124,62 +103,18 @@ bool rpmSrcRecordParser::Jump(unsigned long Off)
 /* */
 string rpmSrcRecordParser::FileName() const
 {
-   char *str;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   assert(HeaderP != NULL);
-   int rc = headerGetEntry(HeaderP, CRPMTAG_FILENAME,
-			   &type, (void**)&str, &count);
-   return string(rc?str:"");
+   return Handler->FileName();
 }
 									/*}}}*/
 
 string rpmSrcRecordParser::Package() const
 {
-   char *str;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   int rc = headerGetEntry(HeaderP, RPMTAG_NAME,
-			   &type, (void**)&str, &count);
-   return string(rc?str:"");
+   return Handler->Name();
 }
 
 string rpmSrcRecordParser::Version() const
 {
-   char *version, *release;
-   int32_t *epoch;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   int rc;
-
-   rc = headerGetEntry(HeaderP, RPMTAG_VERSION,
-		       &type, (void **)&version, &count);
-   if (rc != 1)
-   {
-      _error->Error(_("error parsing source list %s"), "(RPMTAG_VERSION)");
-      return "";
-   }
-   rc = headerGetEntry(HeaderP, RPMTAG_RELEASE,
-		       &type, (void **)&release, &count);
-   if (rc != 1)
-   {
-      _error->Error(_("error parsing source list %s"), "(RPMTAG_RELEASE)");
-      return "";
-   }
-
-   rc = headerGetEntry(HeaderP, RPMTAG_EPOCH,
-			   &type, (void **)&epoch, &count);
-   string ret;
-   if (rc == 1 && count > 0)
-   {
-      char buf[32];
-      sprintf(buf, "%i", *epoch);
-      ret = string(buf)+":"+string(version)+"-"+string(release);
-   }
-   else
-      ret = string(version)+"-"+string(release);
-
-   return ret;
+   return Handler->EVRDB();
 }
 
 
@@ -188,42 +123,19 @@ string rpmSrcRecordParser::Version() const
 /* */
 string rpmSrcRecordParser::Maintainer() const
 {
-   char *str;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   int rc = headerGetEntry(HeaderP, RPMTAG_PACKAGER,
-			   &type, (void**)&str, &count);
-   return string(rc?str:"");
+   return Handler->Maintainer();
 }
 
 string rpmSrcRecordParser::Section() const
 {
-   char *str;
-   rpm_tagtype_t type;
-   rpm_count_t count;
-   int rc = headerGetEntry(HeaderP, RPMTAG_GROUP,
-			   &type, (void**)&str, &count);
-   return string(rc?str:"");
+   return Handler->Group();
 }
 
 // SrcRecordParser::Changelog - Package changelog
 // ----------------------------------------------
 string rpmSrcRecordParser::Changelog() const
 {
-   char *str;
-   string rval("");
-
-   str = headerSprintf(HeaderP,
-         "[* %{CHANGELOGTIME:day} %{CHANGELOGNAME}\n%{CHANGELOGTEXT}\n\n]",
-         rpmTagTable, rpmHeaderFormats, NULL);
-
-   if (str && *str) {
-	  rval = (const char *)str;
-   }
-   if (str)
-      free(str);
-
-   return rval;
+   return Handler->Changelog();
 }
 
 unsigned long rpmSrcRecordParser::Offset()
@@ -265,29 +177,35 @@ void rpmSrcRecordParser::BufCatTag(const char *tag, const char *value)
    BufCat(value);
 }
 
-void rpmSrcRecordParser::BufCatDep(const char *pkg,
-				   const char *version,
-				   int flags)
+void rpmSrcRecordParser::BufCatDep(Dependency *Dep)
 {
-   char buf[16];
-   char *ptr = (char*)buf;
+   string buf;
 
-   BufCat(pkg);
-   if (*version)
+   BufCat(Dep->Name.c_str());
+   if (Dep->Version.empty() == false)
    {
-      *ptr++ = ' ';
-      *ptr++ = '(';
-      if (flags & RPMSENSE_LESS)
-	 *ptr++ = '<';
-      if (flags & RPMSENSE_GREATER)
-	 *ptr++ = '>';
-      if (flags & RPMSENSE_EQUAL)
-	 *ptr++ = '=';
-      *ptr++ = ' ';
-      *ptr = '\0';
+      BufCat(" (");
+      switch (Dep->Op) {
+         case pkgCache::Dep::Less:
+            buf += "<";
+            break;
+         case pkgCache::Dep::LessEq:
+            buf += "<=";
+            break;
+         case pkgCache::Dep::Equals:
+            buf += "=";
+            break;
+         case pkgCache::Dep::Greater:
+            buf += ">";
+            break;
+         case pkgCache::Dep::GreaterEq:
+            buf += ">=";
+            break;
+      }
 
-      BufCat(buf);
-      BufCat(version);
+      BufCat(buf.c_str());
+      BufCat(" ");
+      BufCat(Dep->Version.c_str());
       BufCat(")");
    }
 }
@@ -314,127 +232,69 @@ void rpmSrcRecordParser::BufCatDescr(const char *descr)
    }
 }
 
+void rpmSrcRecordParser::BufCatDepList(unsigned int Type, unsigned int SubType,
+				       const char *prefix)
+{
+   vector<Dependency*> Deps;
+   if (!Handler->DepsList(Type, Deps, false))
+      return;
+
+   bool start = true;
+   for (vector<Dependency*>::const_iterator I = Deps.begin(); I != Deps.end(); ++I) {
+      if ((*I)->Type != SubType)
+	 continue;
+      if (start) {
+	 BufCat(prefix);
+	 start = false;
+      } else {
+	 BufCat(", ");
+      }
+      BufCatDep(*I);
+      delete (*I);
+   }
+}
+
 // SrcRecordParser::AsStr - The record in raw text
 // -----------------------------------------------
 string rpmSrcRecordParser::AsStr()
 {
-   // FIXME: This method is leaking memory from headerGetEntry().
-   rpm_tagtype_t type, type2, type3;
-   rpm_count_t count;
-   char *str;
-   char **strv;
-   char **strv2;
-   int num;
-   int32_t *numv;
    char buf[32];
 
    BufUsed = 0;
 
-   headerGetEntry(HeaderP, RPMTAG_NAME, &type, (void **)&str, &count);
-   BufCatTag("Package: ", str);
+   BufCatTag("Package: ", Handler->Name().c_str());
 
-   headerGetEntry(HeaderP, RPMTAG_GROUP, &type, (void **)&str, &count);
-   BufCatTag("\nSection: ", str);
+   BufCatTag("\nSection: ", Handler->Group().c_str());
 
-   headerGetEntry(HeaderP, RPMTAG_SIZE, &type, (void **)&numv, &count);
-   snprintf(buf, sizeof(buf), "%d", numv[0]);
+   snprintf(buf, sizeof(buf), "%llu", (unsigned long long) Handler->InstalledSize());
    BufCatTag("\nInstalled Size: ", buf);
 
-   str = NULL;
-   headerGetEntry(HeaderP, RPMTAG_PACKAGER, &type, (void **)&str, &count);
-   if (!str)
-       headerGetEntry(HeaderP, RPMTAG_VENDOR, &type, (void **)&str, &count);
-   BufCatTag("\nMaintainer: ", str);
+   BufCatTag("\nMaintainer: ", Handler->Maintainer().c_str());
 
-   BufCat("\nVersion: ");
-   headerGetEntry(HeaderP, RPMTAG_VERSION, &type, (void **)&str, &count);
-   if (headerGetEntry(HeaderP, RPMTAG_EPOCH, &type, (void **)&numv, &count)==1)
-       snprintf(buf, sizeof(buf), "%i:%s-", numv[0], str);
-   else
-       snprintf(buf, sizeof(buf), "%s-", str);
-   BufCat(buf);
-   headerGetEntry(HeaderP, RPMTAG_RELEASE, &type, (void **)&str, &count);
-   BufCat(str);
+   BufCatTag("\nVersion: ", Handler->EVRDB().c_str());
 
-   headerGetEntry(HeaderP, RPMTAG_REQUIRENAME, &type, (void **)&strv, &count);
-   assert(type == RPM_STRING_ARRAY_TYPE || count == 0);
+   BufCatDepList(pkgCache::Dep::Depends, pkgCache::Dep::Depends,
+		 "\nBuild-Depends: ");
+   // Doesn't do anything yet, build conflicts aren't recorded yet...
+   BufCatDepList(pkgCache::Dep::Conflicts, pkgCache::Dep::Conflicts,
+		 "\nBuild-Conflicts: ");
 
-   headerGetEntry(HeaderP, RPMTAG_REQUIREVERSION, &type2, (void **)&strv2, &count);
-   headerGetEntry(HeaderP, RPMTAG_REQUIREFLAGS, &type3, (void **)&numv, &count);
-
-   if (count > 0)
-   {
-      int i, j;
-
-      for (j = i = 0; i < count; i++)
-      {
-	 if ((numv[i] & RPMSENSE_PREREQ))
-	 {
-	    if (j == 0)
-		BufCat("\nPre-Depends: ");
-	    else
-		BufCat(", ");
-	    BufCatDep(strv[i], strv2[i], numv[i]);
-	    j++;
-	 }
-      }
-
-      for (j = 0, i = 0; i < count; i++)
-      {
-	 if (!(numv[i] & RPMSENSE_PREREQ))
-	 {
-	    if (j == 0)
-		BufCat("\nDepends: ");
-	    else
-		BufCat(", ");
-	    BufCatDep(strv[i], strv2[i], numv[i]);
-	    j++;
-	 }
-      }
-   }
-
-   headerGetEntry(HeaderP, RPMTAG_CONFLICTNAME, &type, (void **)&strv, &count);
-   assert(type == RPM_STRING_ARRAY_TYPE || count == 0);
-
-   headerGetEntry(HeaderP, RPMTAG_CONFLICTVERSION, &type2, (void **)&strv2, &count);
-   headerGetEntry(HeaderP, RPMTAG_CONFLICTFLAGS, &type3, (void **)&numv, &count);
-
-   if (count > 0)
-   {
-      BufCat("\nConflicts: ");
-      for (int i = 0; i < count; i++)
-      {
-	 if (i > 0)
-	     BufCat(", ");
-	 BufCatDep(strv[i], strv2[i], numv[i]);
-      }
-   }
-
-   headerGetEntry(HeaderP, CRPMTAG_FILESIZE, &type, (void **)&num, &count);
-   snprintf(buf, sizeof(buf), "%d", num);
+   snprintf(buf, sizeof(buf), "%llu", (unsigned long long) Handler->FileSize());
    BufCatTag("\nSize: ", buf);
 
-   headerGetEntry(HeaderP, CRPMTAG_MD5, &type, (void **)&str, &count);
-   BufCatTag("\nMD5Sum: ", str);
+   BufCatTag("\nMD5Sum: ", Handler->MD5Sum().c_str());
 
-   headerGetEntry(HeaderP, CRPMTAG_FILENAME, &type, (void **)&str, &count);
-   BufCatTag("\nFilename: ", str);
+   BufCatTag("\nFilename: ", Handler->FileName().c_str());
 
-   headerGetEntry(HeaderP, RPMTAG_SUMMARY, &type, (void **)&str, &count);
-   BufCatTag("\nDescription: ", str);
+   BufCatTag("\nDescription: ", Handler->Summary().c_str());
    BufCat("\n");
-   headerGetEntry(HeaderP, RPMTAG_DESCRIPTION, &type, (void **)&str, &count);
-   BufCatDescr(str);
+   BufCatDescr(Handler->Description().c_str());
 
-   str = headerSprintf(HeaderP,
-         "[* %{CHANGELOGTIME:day} %{CHANGELOGNAME}\n%{CHANGELOGTEXT}\n]",
-         rpmTagTable, rpmHeaderFormats, NULL);
-   if (str && *str) {
+   string changelog = Handler->Changelog();
+   if (!changelog.empty()) {
       BufCat("Changelog:\n");
-      BufCatDescr(str);
+      BufCatDescr(changelog.c_str());
    }
-   if (str)
-      free(str);
 
    BufCat("\n");
 
@@ -447,83 +307,33 @@ string rpmSrcRecordParser::AsStr()
 bool rpmSrcRecordParser::BuildDepends(vector<pkgSrcRecords::Parser::BuildDepRec> &BuildDeps,
 				      bool ArchOnly)
 {
-   // FIXME: This method is leaking memory from headerGetEntry().
-   int RpmTypeTag[] = {RPMTAG_REQUIRENAME,
-		       RPMTAG_REQUIREVERSION,
-		       RPMTAG_REQUIREFLAGS,
-		       RPMTAG_CONFLICTNAME,
-		       RPMTAG_CONFLICTVERSION,
-		       RPMTAG_CONFLICTFLAGS};
-   int BuildType[] = {pkgSrcRecords::Parser::BuildDepend,
-		      pkgSrcRecords::Parser::BuildConflict};
-   BuildDepRec rec;
-
    BuildDeps.clear();
+   vector<Dependency*>::const_iterator I;
 
-   for (unsigned char Type = 0; Type != 2; Type++)
-   {
-      char **namel = NULL;
-      char **verl = NULL;
-      int *flagl = NULL;
-      int res;
-      rpm_tagtype_t type;
-      rpm_count_t count;
+   vector<Dependency*> Deps;
+   Handler->DepsList(pkgCache::Dep::Depends, Deps, false);
 
-      res = headerGetEntry(HeaderP, RpmTypeTag[0+Type*3], &type,
-			 (void **)&namel, &count);
-      if (res != 1)
-	 return true;
-      res = headerGetEntry(HeaderP, RpmTypeTag[1+Type*3], &type,
-			 (void **)&verl, &count);
-      res = headerGetEntry(HeaderP, RpmTypeTag[2+Type*3], &type,
-			 (void **)&flagl, &count);
+   for (I = Deps.begin(); I != Deps.end(); ++I) {
+      BuildDepRec rec;
+      rec.Package = (*I)->Name;
+      rec.Version = (*I)->Version;
+      rec.Op = (*I)->Op;
+      rec.Type = pkgSrcRecords::Parser::BuildDepend;
+      BuildDeps.push_back(rec);
+      delete (*I);
+   }
 
-      for (int i = 0; i < count; i++)
-      {
-	 if (strncmp(namel[i], "rpmlib", 6) == 0)
-	 {
-	    /* 4.13.0 (ALT specific) */
-	    int res = rpmCheckRpmlibProvides(namel[i], verl?verl[i]:NULL,
-					     flagl[i]);
-	    if (res) continue;
-	 }
+   vector<Dependency*> Conflicts;
+   Handler->DepsList(pkgCache::Dep::Conflicts, Conflicts, false);
 
-	 if (verl)
-	 {
-	    if (!*verl[i])
-	       rec.Op = pkgCache::Dep::NoOp;
-	    else
-	    {
-	       if (flagl[i] & RPMSENSE_LESS)
-	       {
-		  if (flagl[i] & RPMSENSE_EQUAL)
-		      rec.Op = pkgCache::Dep::LessEq;
-		  else
-		      rec.Op = pkgCache::Dep::Less;
-	       }
-	       else if (flagl[i] & RPMSENSE_GREATER)
-	       {
-		  if (flagl[i] & RPMSENSE_EQUAL)
-		      rec.Op = pkgCache::Dep::GreaterEq;
-		  else
-		      rec.Op = pkgCache::Dep::Greater;
-	       }
-	       else if (flagl[i] & RPMSENSE_EQUAL)
-		  rec.Op = pkgCache::Dep::Equals;
-	    }
-
-	    rec.Version = verl[i];
-	 }
-	 else
-	 {
-	    rec.Op = pkgCache::Dep::NoOp;
-	    rec.Version = "";
-	 }
-
-	 rec.Type = BuildType[Type];
-	 rec.Package = namel[i];
-	 BuildDeps.push_back(rec);
-      }
+   for (I = Conflicts.begin(); I != Conflicts.end(); ++I) {
+      BuildDepRec rec;
+      rec.Package = (*I)->Name;
+      rec.Version = (*I)->Version;
+      rec.Op = (*I)->Op;
+      rec.Type = pkgSrcRecords::Parser::BuildConflict;
+      BuildDeps.push_back(rec);
+      delete (*I);
    }
    return true;
 }

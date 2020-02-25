@@ -126,7 +126,7 @@ bool pkgInitConfig(Configuration &Cnf)
 
 // CNC:2003-02-16 - We must do that to force a statically linked libapt-pkg
 //		    library to include the package systems into the binary.
-#include <apt-pkg/rpmsystem.h>
+#include "rpmsystem.h"
 //#include <apt-pkg/debsystem.h>
 void ForceLinkage()
 {
@@ -168,13 +168,11 @@ bool pkgInitSystem(Configuration &Cnf,pkgSystem *&Sys)
 	 return _error->Error(_("Unable to determine a suitable system type"));
    }
 
-   // PM:2006-02-06
-   if (Cnf.Find("APT::DistroVersion", "").empty()) {
-	Cnf.Set("APT::DistroVersion", Sys->DistroVer(Cnf));
-   }
-
    // CNC:2003-03-15
    bool Ret = Sys->Initialize(Cnf);
+   // LORG:2006-02-06
+   Cnf.CndSet("APT::DistroVersion", Sys->DistroVer());
+
 #ifdef WITH_LUA
    _lua->RunScripts("Scripts::Init");
 #endif
