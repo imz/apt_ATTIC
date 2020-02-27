@@ -1826,7 +1826,7 @@ bool DoDSelectUpgrade(CommandLine &CmdL)
 	 Cache->MarkInstall(I,pkgDepCache::AutoMarkFlag::DontChange,true);
    }
 
-   // Apply erasures now, they override everything else.
+   // Apply erasures now, they  everything else.
    for (I = Cache->PkgBegin();I.end() != true; I++)
    {
       // Remove packages

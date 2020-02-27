@@ -86,7 +86,7 @@ class pkgRPMLibPM : public pkgRPMPM
 
    public:
 
-   virtual bool UpdateMarks() override;
+   virtual bool UpdateMarks() ;
 
    pkgRPMLibPM(pkgDepCache *Cache);
    virtual ~pkgRPMLibPM();

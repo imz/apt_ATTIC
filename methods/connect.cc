@@ -51,10 +51,10 @@ struct FdFd: public MethodFd
 {
    int fd = -1;
 
-   int Fd() override { return fd; }
-   ssize_t Read(void *buf, size_t count) override { return ::read(fd, buf, count); }
-   ssize_t Write(const void *buf, size_t count) override { return ::write(fd, buf, count); }
-   int Close() override
+   int Fd()  { return fd; }
+   ssize_t Read(void *buf, size_t count)  { return ::read(fd, buf, count); }
+   ssize_t Write(const void *buf, size_t count)  { return ::write(fd, buf, count); }
+   int Close() 
    {
       int result = 0;
       if (fd != -1)
@@ -272,13 +272,13 @@ struct TlsFd : public MethodFd
    std::string hostname;
    bool session_need_shutdown;
 
-   int Fd() override { return UnderlyingFd->Fd(); }
+   int Fd()  { return UnderlyingFd->Fd(); }
 
-   ssize_t Read(void *buf, size_t count) override
+   ssize_t Read(void *buf, size_t count) 
    {
       return HandleError(gnutls_record_recv(session, buf, count));
    }
-   ssize_t Write(const void *buf, size_t count) override
+   ssize_t Write(const void *buf, size_t count) 
    {
       return HandleError(gnutls_record_send(session, buf, count));
    }
@@ -295,7 +295,7 @@ struct TlsFd : public MethodFd
       return err;
    }
 
-   int Close() override
+   int Close() 
    {
       int err = 0;
 
@@ -316,7 +316,7 @@ struct TlsFd : public MethodFd
       return (err < 0) ? HandleError(err) : lower;
    }
 
-   bool HasPending() override
+   bool HasPending() 
    {
       return gnutls_record_check_pending(session) > 0;
    }
