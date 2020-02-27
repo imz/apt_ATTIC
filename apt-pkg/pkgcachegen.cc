@@ -378,7 +378,7 @@ bool pkgCacheGenerator::NewFileVer(pkgCache::VerIterator &Ver,
 
       2. Make the presentation of the database of installed packages stable:
       of the possible equivalent VerStrs, the one from the database should
-      override the ones from pkglists, so that adding something to sources.list
+       the ones from pkglists, so that adding something to sources.list
       doesn't affect how an installed package is displayed to the user.
     */
    {
