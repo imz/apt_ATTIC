@@ -22,7 +22,8 @@ simple-package manual" aptmark showstate simple-package conflicting-package-one
 
 testequal "Reading Package Lists...
 Building Dependency Tree...
-conflicting-package-one manual
+conflicting-package-one manual${TESTGPGPUBKEY:+
+gpg-pubkey manual}
 simple-package manual" aptmark showstate
 
 testequal "Reading Package Lists...
@@ -30,7 +31,8 @@ Building Dependency Tree..." aptmark showauto
 
 testequal "Reading Package Lists...
 Building Dependency Tree...
-conflicting-package-one
+conflicting-package-one${TESTGPGPUBKEY:+
+gpg-pubkey}
 simple-package" aptmark showmanual
 
 testsuccess aptmark auto simple-package
@@ -46,7 +48,8 @@ conflicting-package-one manual" aptmark showstate conflicting-package-one
 
 testequal "Reading Package Lists...
 Building Dependency Tree...
-conflicting-package-one manual
+conflicting-package-one manual${TESTGPGPUBKEY:+
+gpg-pubkey manual}
 simple-package auto" aptmark showstate
 
 testequal "Reading Package Lists...
@@ -55,4 +58,5 @@ simple-package" aptmark showauto
 
 testequal "Reading Package Lists...
 Building Dependency Tree...
-conflicting-package-one" aptmark showmanual
+conflicting-package-one${TESTGPGPUBKEY:+
+gpg-pubkey}" aptmark showmanual
