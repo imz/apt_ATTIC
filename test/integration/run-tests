@@ -23,6 +23,10 @@ export APT_TEST_DEFAULT_ARCH="${APT_TEST_DEFAULT_ARCH-}"
 # If empty, no --target option will be passed when building pkgs.
 export APT_TEST_TARGET="${APT_TEST_TARGET-}"
 
+# The GPG key to apply rpm --import, so that all the tests are run with such db.
+# If empty, no GPG key is imported into the db.
+export APT_TEST_GPGPUBKEY="${APT_TEST_GPGPUBKEY-}"
+
 # If non-empty, use the cdrom method to run the tests.
 export APT_TEST_CDROM="${APT_TEST_CDROM-}"
 
