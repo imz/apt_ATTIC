@@ -46,6 +46,9 @@ BuildRequires: libgnutls-devel
 # dependencies of tests
 %if_enabled check
 BuildRequires: /usr/bin/genbasedir
+BuildRequires: gpg-keygen
+BuildRequires: /usr/sbin/nginx
+BuildRequires: /usr/bin/openssl
 %endif
 
 %package -n libapt
@@ -249,14 +252,37 @@ unset RPM_PYTHON
 %define _unpackaged_files_terminate_build 1
 
 %check
+set -o pipefail
+
 # Run tests several times to make sure no tests are randomly succeeding.
 pushd test/integration
-	for i in $(seq 1 2); do
-		LD_LIBRARY_PATH=%buildroot%_libdir \
-		PATH=$PATH:%buildroot%_bindir \
-		METHODSDIR=%buildroot%_libdir/apt/methods \
-			./run-tests
-	done
+
+%global runtests \
+	LD_LIBRARY_PATH=%buildroot%_libdir \\\
+	PATH=$PATH:%buildroot%_bindir \\\
+	METHODSDIR=%buildroot%_libdir/apt/methods \\\
+		./run-tests
+
+%runtests
+
+# prepare data for rpm --import
+TESTGPGPUBKEY="$PWD"/example-pubkey.asc
+gpg-keygen --passphrase '' \
+	--name-real 'Some One' --name-email someone@example.com \
+	/dev/null "$TESTGPGPUBKEY"
+
+export TESTGPGPUBKEY
+
+# To not run in parallel, build with --define 'nprocs_for_check %nil'
+%{?!nprocs_for_check:%global nprocs_for_check %__nprocs}
+NPROCS=%nprocs_for_check
+TRIES=2
+if [ $TRIES -lt ${NPROCS:-0} ]; then
+	TRIES=$NPROCS
+fi
+
+seq 0 $((TRIES-1)) | xargs -I'{}' ${NPROCS:+-P$NPROCS --process-slot-var=PARALLEL_SLOT} \
+	-- sh -efuo pipefail -c '%runtests '${NPROCS:+'|& sed --unbuffered -e "s/^/[$PARALLEL_SLOT {}] /"'}
 popd
 
 %files -f %name.lang

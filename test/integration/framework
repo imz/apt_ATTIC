@@ -2,6 +2,8 @@
 
 EXIT_CODE=0
 
+: ${PARALLEL_SLOT:=0}
+
 # we all like colorful messages
 if [ "$MSGCOLOR" != 'NO' ]; then
 	if [ ! -t 1 ]; then # but check that we output to a terminal
@@ -130,9 +132,12 @@ shellsetedetector() {
 
 addtrap() {
 	if [ "$1" = 'prefix' ]; then
-		CURRENTTRAP="$2 $CURRENTTRAP"
+		shift
+		local -r fmt="$1"; shift
+		printf -v CURRENTTRAP "%s $fmt" "$CURRENTTRAP" "$@"
 	else
-		CURRENTTRAP="$CURRENTTRAP $1"
+		local -r fmt="$1"; shift
+		printf -v CURRENTTRAP "$fmt %s" "$@" "$CURRENTTRAP"
 	fi
 	trap "shellsetedetector; $CURRENTTRAP exitwithstatus;" 0 HUP INT QUIT ILL ABRT FPE SEGV PIPE TERM
 }
@@ -142,7 +147,7 @@ setupenvironment() {
 	TESTDIRECTORY=$(readlink -f $(dirname $0))
 	msgninfo "Preparing environment for ${CCMD}$(basename $0)${CINFO} in ${TMPWORKINGDIRECTORY}… "
 
-	addtrap "cd /; rm -rf $TMPWORKINGDIRECTORY;"
+	addtrap 'cd /; rm -rf %q;' "$TMPWORKINGDIRECTORY"
 	cd $TMPWORKINGDIRECTORY
 	mkdir rootdir aptarchive keys
 	cd rootdir
@@ -186,6 +191,11 @@ END
 	# Initialize rpmdb
 	rpmdb --dbpath="$TMPWORKINGDIRECTORY/var/lib/rpm" --initdb
 
+	# Include a special kind of pkg in the db to see how APT processes it
+	if [ -n "${TESTGPGPUBKEY-}" ]; then
+		rpm --dbpath="$TMPWORKINGDIRECTORY/var/lib/rpm" --import "$TESTGPGPUBKEY"
+	fi
+
 	# setup rpm dbpath
 	echo "RPM::DBPath \"$TMPWORKINGDIRECTORY/var/lib/rpm\";" > rootdir/etc/apt/apt.conf.d/99rpmdbpath.conf
 
@@ -215,7 +225,7 @@ getarchitecture() {
 }
 
 getarchitectures() {
-	echo "$(aptconfig dump | grep APT::Architecture | cut -d'"' -f 2 | sed '/^$/ d' | sort | uniq | tr '\n' ' ')"
+	echo "$(aptconfig dump | grep APT::Architecture | cut -d\" -f 2 | sed '/^$/ d' | sort | uniq | tr '\n' ' ')"
 }
 
 getarchitecturesfromcommalist() {
@@ -331,19 +341,73 @@ testregexmatch() {
 		msgtest "$MSG" "$*"
 	fi
 
-	local COMPAREFILE="${TMPWORKINGDIRECTORY}/rootdir/tmp/testregexmatch.comparefile"
 	local RESULTFILE="${TMPWORKINGDIRECTORY}/rootdir/tmp/testregexmatch.resultfile"
 
-	echo "^$COMPAREMSG\$" > $COMPAREFILE
 	set +e
 	"$@" &> $RESULTFILE
 	set -e
 
-	if [[ "$(cat $RESULTFILE)" =~ $(cat $COMPAREFILE) ]] ; then
+	if [[ "$(cat $RESULTFILE)" =~ ^$COMPAREMSG$ ]] ; then
 		msgpass
 	else
+		local COMPAREFILE="${TMPWORKINGDIRECTORY}/rootdir/tmp/testregexmatch.comparefile"
+		echo "$COMPAREMSG" > $COMPAREFILE
 		checkdiff $COMPAREFILE $RESULTFILE
 		msgfail
+	fi
+}
+
+match_and_delete() {
+	local -r PATTERN="$1"; shift
+	local -r VARNAME="$1"; shift
+
+	[[ "${!VARNAME}" =~ ^(|.*$'\n')$PATTERN(|$'\n'(.*))$ ]] &&
+		printf -v "$VARNAME" '%s%s' "${BASH_REMATCH[1]}" "${BASH_REMATCH[-1]}"
+}
+
+testpartsexhaust() {
+	local MSG='Test that regex parts exhaust the output of'
+	if [ "$1" = '--nomsg' ]; then
+		MSG=''
+		shift
+	fi
+
+	local -a REGEXPARTS
+	while [ "$1" != '--' ]; do
+		REGEXPARTS=("${REGEXPARTS[@]}" "$1"); shift
+		: ${1?"Missing '--' arg." "Usage: testpartsexhaust REGEX.. -- CMD"}
+	done
+	# The loop would fail if there was no '--' arg.
+	shift # the '--' arg
+
+	if [ -n "$MSG" ]; then
+		msgtest "$MSG" "$*"
+	fi
+
+	local RESULTFILE="${TMPWORKINGDIRECTORY}/rootdir/tmp/testregexmatch.resultfile"
+
+	set +e
+	"$@" &> $RESULTFILE
+	set -e
+	local RESULT="$(cat "$RESULTFILE")"
+
+	local REGEXPART
+	for REGEXPART in "${REGEXPARTS[@]}"; do
+		if ! match_and_delete "$REGEXPART" RESULT; then
+			echo -e "\n${CINFO}A part couldn't be matched with the remaining result:${CNORMAL}"
+			echo "$RESULT"
+			echo -e "${CINFO}The part that didn't match:${CNORMAL}"
+			echo "$REGEXPART"
+			msgfail
+			return
+		fi
+	done
+	if [ "$RESULT" != '' ]; then
+		echo -e "\n${CINFO}The remaining unmatched result:"
+		echo "$RESULT"
+		msgfail
+	else
+		msgpass
 	fi
 }
 
@@ -368,7 +432,7 @@ testequalor2() {
 	then
 		msgpass
 	else
-		echo -n "\n${CINFO}Diff against OR 1${CNORMAL}"
+		echo -ne "\n${CINFO}Diff against OR 1${CNORMAL}"
 		checkdiff $COMPAREFILE1 $COMPAREAGAINST || true
 		echo -n "${CINFO}Diff against OR 2${CNORMAL}"
 		checkdiff $COMPAREFILE2 $COMPAREAGAINST || true
@@ -520,7 +584,7 @@ generaterepository() {
 			--version="${GB_REPO_VERSION:-$date_s}" \
 			--topdir="$REPO_DIR" \
 			--changelog-since='@1' \
-			--flat --no-oldhashfile --no-bz2 --no-xz --mapi \
+			--flat --no-oldhashfile --bz2 --xz --mapi \
 			$dir $comps
 
 		if [ -n "$REPO_DATE" ] ; then
@@ -552,4 +616,138 @@ echo "$APTNAME called" >> "$TMPWORKINGDIRECTORY/bash/results/${SCRIPTFILENAME}.r
 ENDSCRIPT
 
 	chmod +x $TMPWORKINGDIRECTORY/bash/scripts/${SCRIPTFILENAME}.sh
+}
+
+nginxsetuphttp() {
+	mkdir -p $TMPWORKINGDIRECTORY/nginx ||:
+	mkdir -p $TMPWORKINGDIRECTORY/nginx/tmp ||:
+
+cat >> $TMPWORKINGDIRECTORY/nginx/nginx.conf << ENDCONFIG
+error_log stderr;
+worker_processes 1;
+pid $TMPWORKINGDIRECTORY/nginx/nginx.pid;
+
+events {
+	worker_connections  1024;
+}
+
+http {
+	client_body_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/client_body;
+	fastcgi_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/fastcgi_temp;
+	proxy_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/proxy_temp;
+	scgi_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/scgi_temp;
+	uwsgi_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/uwsgi_temp;
+
+	include             /etc/nginx/mime.types;
+	default_type        application/octet-stream;
+
+	sendfile off;
+
+	keepalive_timeout   65;
+
+	ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+	ssl_prefer_server_ciphers on;
+	access_log stderr;
+	error_log stderr;
+
+	server {
+		listen $((8080+PARALLEL_SLOT));
+		server_name localhost localhost.localdomain;
+
+		location / {
+			root $TMPWORKINGDIRECTORY/nginx/repo;
+			autoindex on;
+		}
+	}
+}
+ENDCONFIG
+}
+
+nginxsetuphttps() {
+	mkdir -p $TMPWORKINGDIRECTORY/nginx ||:
+	mkdir -p $TMPWORKINGDIRECTORY/nginx/tmp ||:
+
+	cat >> $TMPWORKINGDIRECTORY/nginx/nginx.conf << ENDCONFIG
+error_log stderr;
+worker_processes 1;
+pid $TMPWORKINGDIRECTORY/nginx/nginx.pid;
+
+events {
+	worker_connections  1024;
+}
+
+http {
+	client_body_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/client_body;
+	fastcgi_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/fastcgi_temp;
+	proxy_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/proxy_temp;
+	scgi_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/scgi_temp;
+	uwsgi_temp_path $TMPWORKINGDIRECTORY/nginx/tmp/uwsgi_temp;
+
+	include             /etc/nginx/mime.types;
+	default_type        application/octet-stream;
+
+	sendfile off;
+
+	keepalive_timeout   65;
+
+	ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+	ssl_prefer_server_ciphers on;
+	access_log stderr;
+	error_log stderr;
+
+	server {
+		listen $((8080+PARALLEL_SLOT)) ssl;
+		server_name localhost localhost.localdomain;
+
+		ssl_certificate	$TMPWORKINGDIRECTORY/nginx/cert.crt;
+		ssl_certificate_key	$TMPWORKINGDIRECTORY/nginx/cert.key;
+
+		ssl_session_cache	builtin:1000	shared:SSL:10m;
+		ssl_protocols TLSv1.2;
+		ssl_ciphers HIGH:!aNULL:!eNULL:!EXPORT:!CAMELLIA:!DES:!MD5:!PSK:!RC4;
+		ssl_prefer_server_ciphers on;
+
+		location / {
+			root $TMPWORKINGDIRECTORY/nginx/repo;
+			autoindex on;
+		}
+	}
+}
+ENDCONFIG
+}
+
+wait_for_file() {
+	# The message 'Waiting...' is intentionally printed regardless of $MSGLEVEL;
+	# otherwise it would be difficult to see why the process is hanging;
+	# it can appear only in extra-ordinary situations (under heavy load).
+	[ -s "$1" ] ||
+		printf >&2 'Waiting for %s\n' "$1" &&
+		while ! [ -s "$1" ]; do
+			sleep 0.5
+		done
+}
+
+nginxstart() {
+	local -r NGINXPIDFILE=$TMPWORKINGDIRECTORY/nginx/nginx.pid
+	local -r NGINXLOG=$TMPWORKINGDIRECTORY/nginx/process-stderr.log
+
+	# The wait_for_file workaround would not be needed if nginx fully conformed
+	# to the "traditional UNIX forking daemon" behavior described
+	# in systemd.service(5); unfortunately for us, the upstream hasn't "fixed"
+	# this race[1], although a patch for synchronizing the exit of the parent
+	# with the creation of the pidfile is available[2].
+	# [1]: https://trac.nginx.org/nginx/ticket/1897
+	# [2]: http://mailman.nginx.org/pipermail/nginx-ru/2017-November/060628.html
+	/usr/sbin/nginx -c $TMPWORKINGDIRECTORY/nginx/nginx.conf -p $TMPWORKINGDIRECTORY &>>"$NGINXLOG" &&
+		wait_for_file "$NGINXPIDFILE" &&
+		local -r NGINXPID="$(cat "$NGINXPIDFILE" 2>>"$NGINXLOG")" &&
+		[ -n "$NGINXPID" ] ||
+			{ cat >&2 "$NGINXLOG"
+			  msgdie 'nginx failed to start normally'
+			}
+
+	addtrap 'prefix' \
+			'kill -TERM %q ||:; [ "$EXIT_CODE" = 0 ] || cat %q ||:;' \
+			"$NGINXPID" \
+			"$NGINXLOG"
 }
