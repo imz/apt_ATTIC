@@ -384,7 +384,7 @@ bool pkgTagSection::FindFlag(const char *Tag,unsigned long &Flags,
 // TFRewrite - Rewrite a control record					/*{{{*/
 // ---------------------------------------------------------------------
 /* This writes the control record to stdout rewriting it as necessary. The
-   override map item specificies the rewriting rules to follow. This also
+    map item specificies the rewriting rules to follow. This also
    takes the time to sort the feild list. */
 
 /* The order of this list is taken from dpkg source lib/parse.c the fieldinfos

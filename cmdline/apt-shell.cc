@@ -1031,7 +1031,7 @@ pkgSrcRecords::Parser *FindSrc(const char *Name,pkgRecords &Recs,
 class UpdateLogCleaner : public pkgArchiveCleaner
 {
    protected:
-   virtual void Erase(const char *File,string Pkg,string Ver,struct stat &St) override
+   virtual void Erase(const char *File,string Pkg,string Ver,struct stat &St) 
    {
       c1out << "Del " << Pkg << " " << Ver << " [" << SizeToStr(St.st_size) << "B]" << endl;
       unlink(File);
@@ -1643,7 +1643,7 @@ bool DoDSelectUpgrade(CommandLine &CmdL)
 	 Cache->MarkInstall(I,pkgDepCache::AutoMarkFlag::DontChange,true);
    }
 
-   // Apply erasures now, they override everything else.
+   // Apply erasures now, they  everything else.
    for (I = Cache->PkgBegin();I.end() != true; I++)
    {
       // Remove packages
@@ -1727,7 +1727,7 @@ bool DoClean(CommandLine &CmdL)
 class LogCleaner : public pkgArchiveCleaner
 {
    protected:
-   virtual void Erase(const char *File,string Pkg,string Ver,struct stat &St) override
+   virtual void Erase(const char *File,string Pkg,string Ver,struct stat &St) 
    {
       c1out << "Del " << Pkg << " " << Ver << " [" << SizeToStr(St.st_size) << "B]" << endl;
 
