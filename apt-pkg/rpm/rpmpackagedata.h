@@ -23,7 +23,7 @@ class RPMPackageData
    unordered_map<string,int> DuplicatedPackages;
    unordered_map<string,vector<string> > CompatArch;
    typedef map<string,pkgCache::VerIterator> VerMapValueType;
-   typedef unordered_map<unsigned long,VerMapValueType> VerMapType;
+   typedef unordered_map<unsigned long long,VerMapValueType> VerMapType;
    typedef unordered_map<string,int> ArchScoresType;
 
    vector<regex_t*> HoldPackages;
@@ -102,13 +102,13 @@ class RPMPackageData
 
    static RPMPackageData *Singleton();
 
-   void SetVersion(const string &ID, unsigned long Offset,
+   void SetVersion(const string &ID, unsigned long long Offset,
 		   const pkgCache::VerIterator &Version)
    {
       VerMap[Offset][ID] = Version;
    }
    const pkgCache::VerIterator *GetVersion(const string &ID,
-					   unsigned long Offset)
+					   unsigned long long Offset)
    {
        VerMapType::const_iterator I1 = VerMap.find(Offset);
        if (I1 != VerMap.end()) {
