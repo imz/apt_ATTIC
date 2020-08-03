@@ -28,7 +28,7 @@ class pkgSrcRecords
    struct File
    {
       string MD5Hash;
-      unsigned long Size;
+      unsigned long long Size;
       string Path;
       string Type;
    };
