@@ -13,7 +13,7 @@
 
 #define INIT_FCS  0xffff
 unsigned short AddCRC16(unsigned short fcs, void const *buf,
-			unsigned long len);
+			unsigned long long len);
 
 unsigned short AddCRC16(unsigned short fcs, const std::string & str);
 #endif
