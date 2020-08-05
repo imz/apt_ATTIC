@@ -3,6 +3,8 @@
 /* ######################################################################
 
    Trivial non-ref counted 'smart pointer'
+   FIXME: replace its uses in our code simply by std::unique_ptr for clarity
+   (to new people reading the code).
 
    This is really only good to eliminate
      {
@@ -20,54 +22,12 @@
 #ifndef SMART_POINTER_H
 #define SMART_POINTER_H
 
-template <class T>
-class SPtr
-{
-   public:
-   T *Ptr;
-
-   inline T *operator ->() const {return Ptr;}
-   inline T &operator *() const {return *Ptr;}
-   inline T *release() {T * const Tmp = Ptr; Ptr = 0; return Tmp;}
-   SPtr & operator= ( const SPtr & ) = delete;
-   void reset(T * const NewPtr = nullptr) {
-      T * const Tmp = Ptr;
-      Ptr = NewPtr;
-      if (Tmp)
-         delete Tmp;
-   }
-   inline bool operator ==(std::nullptr_t) const {return Ptr == nullptr;}
-   inline bool operator !=(std::nullptr_t) const {return Ptr != nullptr;}
-   inline T * get() const {return Ptr;}
-
-   inline explicit SPtr(T * const Ptr) : Ptr(Ptr) {}
-   inline SPtr() : Ptr(0) {}
-   inline ~SPtr() {delete Ptr;}
-};
+#include <memory>
 
 template <class T>
-class SPtrArray
-{
-   public:
-   T *Ptr;
+using SPtr = std::unique_ptr<T>;
 
-   //inline T &operator *() const {return *Ptr;}
-   inline T *release() {T * const Tmp = Ptr; Ptr = 0; return Tmp;}
-   inline T & operator [](std::size_t const I) const {return Ptr[I];}
-   SPtrArray & operator= ( const SPtrArray & ) = delete;
-   void reset(T * const NewPtr = nullptr) {
-      T * const Tmp = Ptr;
-      Ptr = NewPtr;
-      if (Tmp)
-         delete [] Tmp;
-   }
-   inline bool operator ==(std::nullptr_t) const {return Ptr == nullptr;}
-   inline bool operator !=(std::nullptr_t) const {return Ptr != nullptr;}
-   inline T * get() const {return Ptr;}
-
-   inline explicit SPtrArray(T * const Ptr) : Ptr(Ptr) {}
-   inline SPtrArray() : Ptr(0) {}
-   inline ~SPtrArray() {delete [] Ptr;}
-};
+template <class T>
+using SPtrArray = std::unique_ptr<T[]>;
 
 #endif
