@@ -21,7 +21,7 @@ generaterepository "$TMPWORKINGDIRECTORY/usr/src/RPM/RPMS" "$TMPWORKINGDIRECTORY
 testsuccess aptget update
 
 # $'' is used for \n
-testpartsexhaust ${TESTGPGPUBKEY:+\
+testpartsexhaust ${APT_TEST_GPGPUBKEY:+\
 $'Package: gpg-pubkey
  Version: [^-]*-[^-]*@[0-9]+
      File: /[^\n]*/var/lib/rpm/Packages' \

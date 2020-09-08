@@ -21,7 +21,7 @@ generaterepository "$TMPWORKINGDIRECTORY/usr/src/RPM/RPMS" "$TMPWORKINGDIRECTORY
 
 testsuccess aptget update
 
-testpartsexhaust ${TESTGPGPUBKEY:+'gpg-pubkey' 'gpg\([^)]*@[^)]*\)' 'gpg\([^)]*\)'} \
+testpartsexhaust ${APT_TEST_GPGPUBKEY:+'gpg-pubkey' 'gpg\([^)]*@[^)]*\)' 'gpg\([^)]*\)'} \
 'conflicting-package-two
 no-such-package
 simple-virtual

@@ -283,12 +283,12 @@ pushd test/integration
 %runtests
 
 # prepare data for rpm --import
-TESTGPGPUBKEY="$PWD"/example-pubkey.asc
+APT_TEST_GPGPUBKEY="$PWD"/example-pubkey.asc
 gpg-keygen --passphrase '' \
 	--name-real 'Some One' --name-email someone@example.com \
-	/dev/null "$TESTGPGPUBKEY"
+	/dev/null "$APT_TEST_GPGPUBKEY"
 
-export TESTGPGPUBKEY
+export APT_TEST_GPGPUBKEY
 
 # To not run in parallel, build with --define 'nprocs_for_check %nil'
 %{?!nprocs_for_check:%global nprocs_for_check %__nprocs}
