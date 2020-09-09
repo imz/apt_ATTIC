@@ -13,7 +13,7 @@ createbashscript 'RPM::Post-Invoke' 'rpm-post-invoke'
 buildpackage 'simple-package'
 
 testpkgnotinstalled 'simple-package'
-aptgetinstallpackage 'simple-package' '1' 'alt1' "$(getarchitecture)"
+aptgetinstallpackage 'simple-package'
 testpkginstalled 'simple-package'
 
 testscriptoutput 'RPM::Pre-Invoke' 'RPM::Pre-Invoke called' cat $TMPWORKINGDIRECTORY/bash/results/rpm-pre-invoke.result

@@ -31,7 +31,7 @@ buildpackage 'simple-package'
 testpkgnotinstalled 'simple-package'
 
 rm -f $TMPWORKINGDIRECTORY/lua/results/* ||:
-aptgetinstallpackage 'simple-package' '1' 'alt1' "$(getarchitecture)"
+aptgetinstallpackage 'simple-package'
 
 testscriptoutput 'Scripts::Init' 'Scripts::Init called
 Scripts::Init called' cat $TMPWORKINGDIRECTORY/lua/results/init.result
