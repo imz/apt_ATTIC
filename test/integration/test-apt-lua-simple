@@ -33,8 +33,7 @@ testpkgnotinstalled 'simple-package'
 rm -f $TMPWORKINGDIRECTORY/lua/results/* ||:
 aptgetinstallpackage 'simple-package'
 
-testscriptoutput 'Scripts::Init' 'Scripts::Init called
-Scripts::Init called' cat $TMPWORKINGDIRECTORY/lua/results/init.result
+testscriptoutput 'Scripts::Init' 'Scripts::Init called' cat $TMPWORKINGDIRECTORY/lua/results/init.result
 testscriptoutput 'Scripts::Cache::Init' 'Scripts::Cache::Init called' cat $TMPWORKINGDIRECTORY/lua/results/cache-init.result
 testscriptoutput 'Scripts::AptGet::Command' 'Scripts::AptGet::Command called' cat $TMPWORKINGDIRECTORY/lua/results/aptget-command.result
 testscriptoutput 'Scripts::AptGet::Install::PreResolve' 'Scripts::AptGet::Install::PreResolve called' cat $TMPWORKINGDIRECTORY/lua/results/aptget-install-preresolve.result
