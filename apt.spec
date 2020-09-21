@@ -284,7 +284,7 @@ pushd test/integration
 system_arch="$(rpm -q rpm --qf='%%{ARCH}')"
 export APT_TEST_TARGET="$system_arch"
 
-%global runtests \
+%global runtests \\\
 	LD_LIBRARY_PATH=%buildroot%_libdir \\\
 	PATH=$PATH:%buildroot%_bindir \\\
 	METHODSDIR=%buildroot%_libdir/apt/methods \\\
