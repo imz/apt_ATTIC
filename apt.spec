@@ -293,7 +293,7 @@ export APT_TEST_TARGET="$system_arch"
 %runtests
 
 # Also test with pkgs for an incompatible arch:
-export APT_TEST_TARGET=armv8l
+export APT_TEST_TARGET=alpha
 %runtests
 
 # prepare data for rpm --import
