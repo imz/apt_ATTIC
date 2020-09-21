@@ -292,6 +292,10 @@ export APT_TEST_TARGET="$system_arch"
 
 %runtests
 
+# Also test with pkgs for a different arch:
+export APT_TEST_TARGET=i586
+%runtests
+
 # prepare data for rpm --import
 APT_TEST_GPGPUBKEY="$PWD"/example-pubkey.asc
 gpg-keygen --passphrase '' \
