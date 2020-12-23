@@ -23,6 +23,9 @@ export APT_TEST_DEFAULT_ARCH="${APT_TEST_DEFAULT_ARCH-}"
 # If empty, no --target option will be passed when building pkgs.
 export APT_TEST_TARGET="${APT_TEST_TARGET-}"
 
+# If non-empty, use the cdrom method to run the tests.
+export APT_TEST_CDROM="${APT_TEST_CDROM-}"
+
 # setupenvironment()'s parameters: if non-empty, they override the APT config.
 export METHODSDIR="${METHODSDIR-}" # could override Dir::Bin::methods
 
