@@ -31,7 +31,13 @@ class SPtr
    inline operator T *() const {return Ptr;}
    inline operator void *() const {return Ptr;}
    inline T *UnGuard() {T *Tmp = Ptr; Ptr = 0; return Tmp;}
-   inline void operator =(T *N) {Ptr = N;}
+   SPtr & operator= ( const SPtr & ) = delete;
+   void reset(T * const NewPtr) {
+      T * const Tmp = Ptr;
+      Ptr = NewPtr;
+      if (Tmp)
+         delete Tmp;
+   }
    inline bool operator ==(std::nullptr_t) const {return Ptr == nullptr;}
    inline bool operator !=(std::nullptr_t) const {return Ptr != nullptr;}
    inline T*Get() const {return Ptr;}
@@ -52,7 +58,13 @@ class SPtrArray
    inline operator void *() const {return Ptr;}
    inline T *UnGuard() {T *Tmp = Ptr; Ptr = 0; return Tmp;}
    //inline T &operator [](signed long I) const {return Ptr[I];}
-   inline void operator =(T *N) {Ptr = N;}
+   SPtrArray & operator= ( const SPtrArray & ) = delete;
+   void reset(T * const NewPtr) {
+      T * const Tmp = Ptr;
+      Ptr = NewPtr;
+      if (Tmp)
+         delete [] Tmp;
+   }
    inline bool operator ==(std::nullptr_t) const {return Ptr == nullptr;}
    inline bool operator !=(std::nullptr_t) const {return Ptr != nullptr;}
    inline T *Get() const {return Ptr;}
