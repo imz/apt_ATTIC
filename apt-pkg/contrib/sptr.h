@@ -40,7 +40,7 @@ class SPtr
    }
    inline bool operator ==(std::nullptr_t) const {return Ptr == nullptr;}
    inline bool operator !=(std::nullptr_t) const {return Ptr != nullptr;}
-   inline T*Get() const {return Ptr;}
+   inline T * get() const {return Ptr;}
 
    inline explicit SPtr(T * const Ptr) : Ptr(Ptr) {}
    inline SPtr() : Ptr(0) {}
@@ -67,7 +67,7 @@ class SPtrArray
    }
    inline bool operator ==(std::nullptr_t) const {return Ptr == nullptr;}
    inline bool operator !=(std::nullptr_t) const {return Ptr != nullptr;}
-   inline T *Get() const {return Ptr;}
+   inline T * get() const {return Ptr;}
 
    inline explicit SPtrArray(T * const Ptr) : Ptr(Ptr) {}
    inline SPtrArray() : Ptr(0) {}
