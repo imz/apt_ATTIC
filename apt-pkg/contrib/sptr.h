@@ -28,9 +28,9 @@ class SPtr
 
    inline T *operator ->() const {return Ptr;}
    inline T &operator *() const {return *Ptr;}
-   inline T *UnGuard() {T *Tmp = Ptr; Ptr = 0; return Tmp;}
+   inline T *release() {T * const Tmp = Ptr; Ptr = 0; return Tmp;}
    SPtr & operator= ( const SPtr & ) = delete;
-   void reset(T * const NewPtr) {
+   void reset(T * const NewPtr = nullptr) {
       T * const Tmp = Ptr;
       Ptr = NewPtr;
       if (Tmp)
@@ -52,10 +52,10 @@ class SPtrArray
    T *Ptr;
 
    //inline T &operator *() const {return *Ptr;}
-   inline T *UnGuard() {T *Tmp = Ptr; Ptr = 0; return Tmp;}
+   inline T *release() {T * const Tmp = Ptr; Ptr = 0; return Tmp;}
    inline T & operator [](std::size_t const I) const {return Ptr[I];}
    SPtrArray & operator= ( const SPtrArray & ) = delete;
-   void reset(T * const NewPtr) {
+   void reset(T * const NewPtr = nullptr) {
       T * const Tmp = Ptr;
       Ptr = NewPtr;
       if (Tmp)
