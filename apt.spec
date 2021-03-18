@@ -362,9 +362,19 @@ popd
 %_datadir/%name/tests/
 
 %changelog
-* Mon Sep 21 2020 Aleksei Nikiforov <darktemplar@altlinux.org> 0.5.15lorg2-alt72
-- Updated apt history.
-- Fixed dynamic memory allocation leak (Closes: #37481).
+* Thu Mar 18 2021 Ivan Zakharyaschev <imz@altlinux.org> 0.5.15lorg2-alt72
+- Code cleanup (thx ldv@).
+- Reverted (for a while) new features with unreliable implementation introduced
+  in 0.5.15lorg2-alt70 (dynamic resizing of allocated memory; some support
+  for large files). Updated how the other changes look in the history
+  (thx darktemplar@). (The soname has been bumped again.)
+- Fixed some recently introduced and recently discovered bugs:
+  + APT now can handle packages without ARCH tag (such as gpg-pubkey, brought
+    by 3rd-party packages) without a crash (thx darktemplar@ et al)
+    (ALT#38381, ALT#38642).
+  + Some crashes with incomplete indices (after the old apt-cdrom or for
+    incompatible arch).
+  + ...
 
 * Mon Sep 21 2020 Ivan Zakharyaschev <imz@altlinux.org> 0.5.15lorg2-alt71.3
 - Fixed copying release information from cdrom (thx Aleksei Nikiforov).
