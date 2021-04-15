@@ -1,4 +1,9 @@
+# Honor both kind of options: --{without,disable} check;
+# and allow to simply write %%if_enabled check below.
+%if_without check
+%else
 %def_enable check
+%endif
 
 Name: apt
 Version: 0.5.15lorg2
